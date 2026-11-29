@@ -1136,7 +1136,7 @@
       window.open(whatsappUrl, '_blank');
     });
 
-    // Option 2: Share Excel File (.xlsx) via WhatsApp (using native share sheet)
+    // Option 2: Share Excel File (.xlsx) via WhatsApp (Native Share Sheet + Auto-Open Fallback)
     waShareFileBtn.addEventListener('click', async () => {
       whatsappModal.classList.remove('active');
       try {
@@ -1146,21 +1146,23 @@
         const mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
         const file = new File([buffer], fileName, { type: mimeType });
 
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        // 1. Mobile / Supported Browsers: Open native share sheet directly with the .xlsx file
+        if (navigator.share) {
           try {
-            await navigator.share({
-              title: 'Rigging Inventory Log',
-              text: 'Here is the marked rigging inventory log file:',
-              files: [file]
-            });
-            return;
-          } catch (err) {
-            if (err.name === 'AbortError') return;
+            if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+              await navigator.share({
+                title: 'Rigging Inventory Log',
+                text: 'Marked Rigging Inventory Log',
+                files: [file]
+              });
+              return;
+            }
+          } catch (shareErr) {
+            if (shareErr.name === 'AbortError') return;
           }
         }
 
-        // Fallback if file sharing is not supported by the browser
-        alert("Direct file sharing is not supported on this browser/device. We have downloaded the Excel file for you instead—you can now attach it manually in WhatsApp!");
+        // 2. Desktop / Unsecured Context Fallback: Download .xlsx & open WhatsApp so you can attach/drop it
         const blob = new Blob([buffer], { type: mimeType });
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
@@ -1169,6 +1171,11 @@
         link.click();
         document.body.removeChild(link);
         setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+
+        showStatusBanner(`Downloaded <strong>${fileName}</strong> — opening WhatsApp so you can attach it.`);
+        setTimeout(() => {
+          window.open('https://web.whatsapp.com/', '_blank');
+        }, 400);
       } catch (err) {
         console.error(err);
         alert("Error generating Excel file: " + err.message);
