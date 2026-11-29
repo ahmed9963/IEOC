@@ -543,6 +543,29 @@
     let currentFilteredItems = [];
     let activeModalItem = null;
 
+    const MARKED_STORAGE_KEY = 'rigging_saved_marked_items';
+
+    function saveMarkedItems() {
+      try {
+        localStorage.setItem(MARKED_STORAGE_KEY, JSON.stringify(markedItems));
+      } catch (e) {}
+    }
+
+    function loadMarkedItems() {
+      try {
+        const raw = localStorage.getItem(MARKED_STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        const validIds = new Set(items.map(i => String(i.id)));
+        return parsed
+          .map(id => String(id))
+          .filter(id => validIds.has(id));
+      } catch (e) {
+        return [];
+      }
+    }
+
     const fileInput = document.getElementById('csvFileInput');
     const searchInput = document.getElementById('searchInput');
     const searchMode = document.getElementById('searchMode');
@@ -573,6 +596,8 @@
 
       if (savedCSV) {
         parseCSV(savedCSV);
+        markedItems = loadMarkedItems();
+        saveMarkedItems();
         filterData();
         showStatusBanner(`Loaded database: <strong>${savedFileName || 'inventory.csv'}</strong> (${items.length} items)`);
       }
@@ -592,6 +617,7 @@
 
         parseCSV(csvContent);
         markedItems = [];
+        saveMarkedItems();
         filterData();
         showStatusBanner(`Successfully loaded: <strong>${file.name}</strong> (${items.length} items)`);
       };
@@ -750,6 +776,7 @@
       } else {
         markedItems.push(id);
       }
+      saveMarkedItems();
       updateMarkButtonState();
       filterData();
     }
@@ -854,6 +881,7 @@
         }
       });
 
+      saveMarkedItems();
       filterData();
     });
 
@@ -867,6 +895,7 @@
         }
       });
 
+      saveMarkedItems();
       filterData();
     });
 
