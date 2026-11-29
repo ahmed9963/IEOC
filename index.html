@@ -1668,6 +1668,562 @@
         display: none !important;
       }
     }
+
+    /* Executive Dashboard & Pipe Rack (PYR) Styles */
+    .dashboard-header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.25rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.18);
+    }
+
+    .dashboard-controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .company-pill-group {
+      display: inline-flex;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.25rem;
+      gap: 0.25rem;
+    }
+
+    .company-pill-btn {
+      padding: 0.45rem 0.8rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .company-pill-btn:hover {
+      color: var(--text-main);
+    }
+
+    .company-pill-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .pyr-config-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pyr-config-input {
+      width: 64px;
+      padding: 0.25rem 0.4rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background-color: var(--card-bg);
+      color: var(--text-main);
+      font-weight: 700;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .kpi-card {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.14);
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .kpi-value {
+      font-size: 1.65rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .kpi-progress-track {
+      width: 100%;
+      height: 8px;
+      background-color: var(--surface-subtle);
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-top: 0.2rem;
+    }
+
+    .kpi-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #22c55e, #38bdf8);
+      border-radius: 9999px;
+      transition: width 0.35s ease;
+    }
+
+    .pyr-section-panel {
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.16);
+    }
+
+    .pyr-legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.85rem;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+      margin-bottom: 1rem;
+    }
+
+    .pyr-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+    }
+
+    .pyr-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .pyr-racks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+      gap: 0.85rem;
+    }
+
+    .pyr-rack-card {
+      border-radius: 12px;
+      padding: 0.85rem;
+      border: 1.5px solid var(--border);
+      background-color: var(--surface-subtle);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.4rem;
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .pyr-rack-card.occupied {
+      cursor: pointer;
+    }
+
+    .pyr-rack-card.occupied:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.22);
+    }
+
+    .pyr-rack-card.occ-ieoc {
+      border-color: var(--ieoc-border);
+      background: linear-gradient(145deg, rgba(249, 115, 22, 0.14), var(--surface-subtle));
+    }
+
+    .pyr-rack-card.occ-ptb {
+      border-color: var(--ptb-border);
+      background: linear-gradient(145deg, rgba(59, 130, 246, 0.15), var(--surface-subtle));
+    }
+
+    .pyr-rack-card.occ-mixed {
+      border-color: #a855f7;
+      background: linear-gradient(145deg, rgba(168, 85, 247, 0.16), var(--surface-subtle));
+    }
+
+    .pyr-rack-card.empty {
+      border-style: dashed;
+      opacity: 0.72;
+    }
+
+    .pyr-rack-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .pyr-rack-title {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: var(--text-main);
+    }
+
+    .pyr-status-pill {
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 0.15rem 0.45rem;
+      border-radius: 9999px;
+      text-transform: uppercase;
+    }
+
+    .pyr-status-pill.occ {
+      background-color: rgba(34, 197, 94, 0.18);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+    }
+
+    .pyr-status-pill.free {
+      background-color: var(--badge-bg);
+      color: var(--text-muted);
+    }
+
+    .pyr-rack-stats {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+
+    .pyr-rack-stats b {
+      color: var(--text-main);
+    }
+
+    .sheet-breakdown-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-top: 0.65rem;
+    }
+
+    .sheet-breakdown-table th, .sheet-breakdown-table td {
+      padding: 0.65rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .sheet-breakdown-table th {
+      color: var(--accent);
+      font-weight: 700;
+      background-color: var(--surface-subtle);
+    }
+
+    .side-drawer-btn.highlight-dashboard {
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .side-drawer-btn.highlight-dashboard:hover {
+      background-color: var(--success);
+      color: #ffffff;
+    }
+
+    @media print {
+      body.printing-dashboard #tab5,
+      body.printing-dashboard #tab5 * {
+        visibility: visible;
+      }
+      body.printing-dashboard #tab5 {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        padding: 0;
+      }
+      body.printing-dashboard .kpi-card,
+      body.printing-dashboard .pyr-section-panel,
+      body.printing-dashboard .pyr-rack-card,
+      body.printing-dashboard .dashboard-header-bar {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+      }
+      body.printing-dashboard .pyr-rack-title,
+      body.printing-dashboard .kpi-value,
+      body.printing-dashboard .pyr-rack-stats b {
+        color: #0f172a !important;
+      }
+    }
+
+  
+    /* Status-specific Rack & Detail Colors (Stock vs Write-Off vs Out of SAP) */
+    .pyr-rack-card.occ-stock {
+      border-color: #22c55e;
+      background: linear-gradient(145deg, rgba(34, 197, 94, 0.16), var(--surface-subtle));
+    }
+    .pyr-rack-card.occ-writeoff {
+      border-color: #f43f5e;
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.18), var(--surface-subtle));
+    }
+    .pyr-rack-card.occ-outofsap {
+      border-color: #f59e0b;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.18), var(--surface-subtle));
+    }
+    .pyr-rack-card.occ-multi-status {
+      border-color: #a855f7;
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.12), rgba(245, 158, 11, 0.12), rgba(34, 197, 94, 0.12));
+    }
+    .pyr-rack-card.selected-rack {
+      box-shadow: 0 0 0 3px var(--accent), 0 8px 20px rgba(56, 189, 248, 0.35) !important;
+      transform: translateY(-3px);
+    }
+
+    .pyr-status-bars {
+      display: flex;
+      height: 6px;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: rgba(148, 163, 184, 0.15);
+      margin-top: 0.25rem;
+      gap: 2px;
+    }
+    .pyr-status-bar-seg.seg-stock { background-color: #22c55e; }
+    .pyr-status-bar-seg.seg-writeoff { background-color: #f43f5e; }
+    .pyr-status-bar-seg.seg-outofsap { background-color: #f59e0b; }
+
+    .pyr-mini-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.25rem;
+    }
+    .pyr-mini-badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      padding: 0.1rem 0.38rem;
+      border-radius: 5px;
+    }
+    .pyr-mini-badge.b-stock {
+      background: rgba(34, 197, 94, 0.18);
+      color: #22c55e;
+      border: 1px solid rgba(34, 197, 94, 0.4);
+    }
+    .pyr-mini-badge.b-writeoff {
+      background: rgba(244, 63, 94, 0.18);
+      color: #f43f5e;
+      border: 1px solid rgba(244, 63, 94, 0.4);
+    }
+    .pyr-mini-badge.b-outofsap {
+      background: rgba(245, 158, 11, 0.18);
+      color: #f59e0b;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    /* Rack Detail Drawer / Panel inside Dashboard */
+    .rack-inspector-panel {
+      background-color: var(--card-bg);
+      border: 2px solid var(--accent);
+      border-radius: 16px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+      animation: tutorialSlideUp 0.2s ease-out;
+    }
+    .rack-inspector-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 0.9rem;
+    }
+    .rack-inspector-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 1rem;
+    }
+    .rack-search-box {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      align-items: center;
+      background-color: var(--surface-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 0.45rem 0.75rem;
+      gap: 0.45rem;
+    }
+    .rack-search-box:focus-within {
+      border-color: var(--accent);
+    }
+    .rack-search-input {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.88rem;
+      outline: none;
+    }
+    .rack-filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+    }
+    .rack-filter-pill {
+      padding: 0.38rem 0.7rem;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background-color: var(--surface-subtle);
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .rack-filter-pill:hover {
+      color: var(--text-main);
+    }
+    .rack-filter-pill.active[data-rstatus="all"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .rack-filter-pill.active[data-rstatus="stock"] {
+      background-color: #22c55e;
+      border-color: #22c55e;
+      color: #ffffff;
+    }
+    .rack-filter-pill.active[data-rstatus="writeoff"] {
+      background-color: #f43f5e;
+      border-color: #f43f5e;
+      color: #ffffff;
+    }
+    .rack-filter-pill.active[data-rstatus="outofsap"] {
+      background-color: #f59e0b;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+    .rack-view-toggle {
+      display: inline-flex;
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.2rem;
+      gap: 0.2rem;
+    }
+    .rack-view-btn {
+      padding: 0.35rem 0.68rem;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .rack-view-btn.active {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+    .rack-small-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 0.75rem;
+    }
+    .rack-small-card {
+      background-color: var(--surface-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      padding: 0.8rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .rack-small-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.22);
+    }
+    .rack-small-card.st-stock {
+      border-left: 4px solid #22c55e;
+    }
+    .rack-small-card.st-writeoff {
+      border-left: 4px solid #f43f5e;
+      background: linear-gradient(145deg, rgba(244, 63, 94, 0.08), var(--surface-subtle));
+    }
+    .rack-small-card.st-outofsap {
+      border-left: 4px solid #f59e0b;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.08), var(--surface-subtle));
+    }
+    .rack-list-table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+    .rack-list-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.82rem;
+      text-align: left;
+    }
+    .rack-list-table th, .rack-list-table td {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .rack-list-table th {
+      background-color: var(--surface-subtle);
+      color: var(--accent);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .rack-list-table tr {
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .rack-list-table tbody tr:hover {
+      background-color: rgba(56, 189, 248, 0.08);
+    }
+    .rack-list-table tr.row-writeoff {
+      background-color: rgba(244, 63, 94, 0.08);
+    }
+    .rack-list-table tr.row-outofsap {
+      background-color: rgba(245, 158, 11, 0.08);
+    }
+
   </style>
 </head>
 <body>
@@ -1678,6 +2234,11 @@
       <span class="side-drawer-title">Menu</span>
       <button type="button" id="closeSideMenuBtn" class="side-drawer-close" aria-label="Close Menu">&times;</button>
     </div>
+
+    <button type="button" id="drawerDashboardBtn" class="side-drawer-btn highlight-dashboard">
+      <span>📊</span>
+      <span>Dashboard</span>
+    </button>
 
     <button type="button" id="drawerSettingsBtn" class="side-drawer-btn highlight-settings">
       <span>⚙️</span>
@@ -1730,13 +2291,13 @@
   <div id="statusBanner" class="status-banner"></div>
 
   <nav class="nav-tabs" id="bottomNavTabs">
-    <button class="nav-tab-btn active" onclick="switchTab(1)">
-      <span class="tab-icon-wrap">📦</span> Catalog & Scan
+    <button class="nav-tab-btn active" data-tab="1" onclick="switchTab(1)">
+      <span class="tab-icon-wrap">📦</span> Catalog &amp; Scan
     </button>
     <button type="button" id="openSideMenuBtn" class="side-menu-trigger no-print" title="Open Menu" aria-label="Open Menu">
       <img src="https://companieslogo.com/img/orig/E-c310aaa5.png" alt="Eni Menu" class="side-menu-trigger-logo">
     </button>
-    <button class="nav-tab-btn" onclick="switchTab(2)">
+    <button class="nav-tab-btn" data-tab="2" onclick="switchTab(2)">
       <span class="tab-icon-wrap" aria-hidden="true">
         <svg width="24" height="20" viewBox="0 0 28 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4.5 9V5.5a1.5 1.5 0 0 1 3 0V9" />
@@ -1770,6 +2331,7 @@
         <input type="text" id="searchInput" class="search-input" placeholder="Search (e.g. csg , 523 , 3/8 or part no, SAP, description)...">
         <select id="searchMode" class="search-mode">
           <option value="auto">⚡ Smart Auto</option>
+          <option value="variance">⚠️ SAP Variants</option>
           <option value="sn"># Part no / SN</option>
           <option value="sap"># SAP Code</option>
           <option value="desc">📄 Description</option>
@@ -1947,6 +2509,112 @@
     </div>
   </div>
 
+
+  <!-- TAB 5: EXECUTIVE DASHBOARD & PIPE RACK (PYR) OCCUPANCY -->
+  <div id="tab5" class="tab-content">
+    <div class="dashboard-header-bar">
+      <div>
+        <h2 style="font-size: 1.25rem; color: var(--accent); margin-bottom: 0.2rem;">📊 Yard Executive Dashboard</h2>
+        <p style="font-size: 0.82rem; color: var(--text-muted);">Live Pipe Rack (PYR) occupancy, multi-company inventory breakdown &amp; stock audit metrics.</p>
+      </div>
+
+      <div class="dashboard-controls-group no-print">
+        <div class="company-pill-group" role="group" aria-label="Company Filter">
+          <button type="button" class="company-pill-btn active" data-company-filter="all">All Companies</button>
+          <button type="button" class="company-pill-btn" data-company-filter="ieoc">IEOC</button>
+          <button type="button" class="company-pill-btn" data-company-filter="ptb">Petrobel (PTB)</button>
+        </div>
+
+        <label class="pyr-config-box" title="Set total numbered pipe racks in Damietta yard">
+          <span>Total Yard PYRs:</span>
+          <input type="number" id="totalYardPyrsInput" class="pyr-config-input" min="1" max="500" placeholder="Auto">
+        </label>
+
+        <button type="button" id="printDashboardBtn" class="export-btn" style="width: auto; padding: 0.5rem 0.95rem; font-size: 0.82rem;">
+          🖨️ Print Report
+        </button>
+      </div>
+    </div>
+
+    <div class="kpi-grid" id="dashboardKpiGrid"></div>
+
+    <div class="pyr-section-panel">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+        <div>
+          <h3 style="font-size: 1.05rem; color: var(--text-main);">🛢️ Pipe Rack (PYR) Occupancy Map</h3>
+          <p style="font-size: 0.8rem; color: var(--text-muted);">
+            Counts numbered pipe racks only (e.g. <b>PYR 1</b>, <b>PYR1</b>, <b>PYR 1 &amp; 2</b>, <b>PYR1&amp;pyr2</b>). Non-numbered areas like <i>BTWPYR</i> are excluded from rack occupancy. Click any occupied rack to inspect items.
+          </p>
+        </div>
+        <span id="pyrSummaryBadge" style="font-size: 0.82rem; font-weight: 700; color: var(--success); background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4); padding: 0.35rem 0.75rem; border-radius: 9999px;">0 Occupied</span>
+      </div>
+
+      <div class="pyr-legend-row">
+        <span class="pyr-legend-item"><span class="pyr-dot" style="background: #22c55e;"></span> Stock (SAP / PTB)</span>
+        <span class="pyr-legend-item"><span class="pyr-dot" style="background: #f43f5e;"></span> Write-Off</span>
+        <span class="pyr-legend-item"><span class="pyr-dot" style="background: #f59e0b;"></span> Out of Stock / Out of SAP</span>
+        <span class="pyr-legend-item"><span class="pyr-dot" style="background: #a855f7;"></span> Mixed Statuses</span>
+        <span class="pyr-legend-item"><span class="pyr-dot" style="border: 1.5px dashed var(--text-muted);"></span> Empty / Available</span>
+      </div>
+
+      <div class="pyr-racks-grid" id="pyrRacksGrid"></div>
+    </div>
+
+    <div class="rack-inspector-panel" id="rackInspectorPanel" style="display: none;">
+      <div class="rack-inspector-header">
+        <div>
+          <h3 id="rackInspectorTitle" style="font-size: 1.12rem; color: var(--accent);">🛢️ PYR Details</h3>
+          <p id="rackInspectorSubtitle" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.15rem;"></p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <div class="rack-view-toggle" role="group" aria-label="Rack Detail View Mode">
+            <button type="button" class="rack-view-btn active" data-rview="cards">🗂️ Small Cards</button>
+            <button type="button" class="rack-view-btn" data-rview="list">📋 List View</button>
+          </div>
+          <button type="button" id="closeRackInspectorBtn" class="file-remove-small-btn" style="border-color: var(--border); color: var(--text-muted); background: var(--surface-subtle);">✕ Close</button>
+        </div>
+      </div>
+
+      <div class="rack-inspector-toolbar">
+        <div class="rack-search-box">
+          <span>🔍</span>
+          <input type="text" id="rackDetailSearchInput" class="rack-search-input" placeholder="Search inside this rack (SN, Part No, SAP Code, Description, Bin)...">
+          <button type="button" id="clearRackSearchBtn" style="background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; display: none;">✕</button>
+        </div>
+
+        <div class="rack-filter-pills" id="rackStatusFilterPills">
+          <button type="button" class="rack-filter-pill active" data-rstatus="all">All (<span id="rCountAll">0</span>)</button>
+          <button type="button" class="rack-filter-pill" data-rstatus="stock">🟢 Stock (<span id="rCountStock">0</span>)</button>
+          <button type="button" class="rack-filter-pill" data-rstatus="writeoff">🔴 Write-Off (<span id="rCountWriteOff">0</span>)</button>
+          <button type="button" class="rack-filter-pill" data-rstatus="outofsap">🟠 Out of Stock (<span id="rCountOutOfSap">0</span>)</button>
+          <button type="button" class="rack-filter-pill" data-rstatus="variance" style="border-color: rgba(244,63,94,0.45); color: #f43f5e;">⚠️ Variants (<span id="rCountVariance">0</span>)</button>
+        </div>
+      </div>
+
+      <div id="rackInspectorContent"></div>
+    </div>
+
+    <div class="pyr-section-panel">
+      <h3 style="font-size: 1.05rem; color: var(--text-main); margin-bottom: 0.25rem;">📑 Sheet-by-Sheet &amp; Company Breakdown</h3>
+      <p style="font-size: 0.8rem; color: var(--text-muted);">Summary of all loaded workbooks, tabs, physical quantities, and numbered PYRs utilized per sheet.</p>
+      <div style="overflow-x: auto;">
+        <table class="sheet-breakdown-table" id="sheetBreakdownTable">
+          <thead>
+            <tr>
+              <th>Company</th>
+              <th>Workbook / Tab</th>
+              <th>Line Items</th>
+              <th>Total Qty</th>
+              <th>Occupied PYRs</th>
+              <th>SAP Variance</th>
+            </tr>
+          </thead>
+          <tbody id="sheetBreakdownBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- Detail Modal -->
   <div class="modal-overlay" id="modal">
     <div class="modal-content">
@@ -2090,8 +2758,17 @@
     const closeSideMenuBtn = document.getElementById('closeSideMenuBtn');
     const sideDrawer = document.getElementById('sideDrawer');
     const sideDrawerBackdrop = document.getElementById('sideDrawerBackdrop');
+    const drawerDashboardBtn = document.getElementById('drawerDashboardBtn');
     const drawerCmBtn = document.getElementById('drawerCmBtn');
     const drawerSettingsBtn = document.getElementById('drawerSettingsBtn');
+    const totalYardPyrsInput = document.getElementById('totalYardPyrsInput');
+    const printDashboardBtn = document.getElementById('printDashboardBtn');
+    const dashboardKpiGrid = document.getElementById('dashboardKpiGrid');
+    const pyrRacksGrid = document.getElementById('pyrRacksGrid');
+    const pyrSummaryBadge = document.getElementById('pyrSummaryBadge');
+    const sheetBreakdownBody = document.getElementById('sheetBreakdownBody');
+    let dashboardCompanyFilter = 'all';
+    let customTotalYardPyrs = null;
     const drawerTutorialBtn = document.getElementById('drawerTutorialBtn');
     const drawerCatalogBtn = document.getElementById('drawerCatalogBtn');
     const drawerCartBtn = document.getElementById('drawerCartBtn');
@@ -3461,6 +4138,7 @@ async function handleDownloadManifestExcel() {
           saveToStorage();
           updateTabSelector();
           updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
           displayedItemCount = 50;
           switchTab(1);
           showStatusBanner(`Added <strong>${guessedName}</strong>. Total records: ${getTotalItemsCount()}`);
@@ -3510,6 +4188,7 @@ async function handleDownloadManifestExcel() {
           saveToStorage();
           updateTabSelector();
           updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
           displayedItemCount = 50;
           switchTab(1);
           showStatusBanner(`Imported <strong>${fileName || 'Excel Sheet'}</strong>. Total records: ${getTotalItemsCount()}`);
@@ -3572,6 +4251,7 @@ async function handleDownloadManifestExcel() {
           loadedDataMap = JSON.parse(savedData);
           updateTabSelector();
           updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
           filterData();
           const totalCount = getTotalItemsCount();
           if (totalCount > 0) {
@@ -3589,17 +4269,16 @@ async function handleDownloadManifestExcel() {
     function switchTab(tabNum) {
       currentTab = tabNum;
       document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.nav-tab-btn').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.nav-tab-btn').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-tab') === String(tabNum));
+      });
       document.querySelectorAll('.side-drawer-btn').forEach(el => el.classList.remove('active'));
 
       document.getElementById(`tab${tabNum}`).classList.add('active');
-      const bottomBtns = document.querySelectorAll('.nav-tab-btn');
       if (tabNum === 1) {
-        if (bottomBtns[0]) bottomBtns[0].classList.add('active');
         drawerCatalogBtn.classList.add('active');
         filterData();
       } else if (tabNum === 2) {
-        if (bottomBtns[1]) bottomBtns[1].classList.add('active');
         drawerCartBtn.classList.add('active');
         renderMarkedGrid();
       } else if (tabNum === 3) {
@@ -3610,6 +4289,9 @@ async function handleDownloadManifestExcel() {
         updateManifestTemplateUI();
         syncManifestInputsFromState();
         renderCmPtbPreview();
+      } else if (tabNum === 5) {
+        drawerDashboardBtn.classList.add('active');
+        renderExecutiveDashboard();
       }
     }
 
@@ -3711,6 +4393,7 @@ async function handleDownloadManifestExcel() {
       saveSelectionsToStorage();
       updateTabSelector();
       updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
       displayedItemCount = 50;
       filterData();
       showStatusBanner(`Removed file <strong>${fileName}</strong>.`);
@@ -3768,6 +4451,7 @@ async function handleDownloadManifestExcel() {
               saveToStorage();
               updateTabSelector();
               updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
               displayedItemCount = 50;
               switchTab(1);
               showStatusBanner(`Successfully imported ${totalFiles} file(s). Total records: ${getTotalItemsCount()}`);
@@ -4041,6 +4725,7 @@ async function handleDownloadManifestExcel() {
         localStorage.removeItem('inventory_marked_quantities');
         updateTabSelector();
         updateFilesSummary();
+      if (currentTab === 5) renderExecutiveDashboard();
         updateMarkedBadge();
         displayedItemCount = 50;
         filterData();
@@ -4139,14 +4824,20 @@ async function handleDownloadManifestExcel() {
           <span>Physical Qty Ea.Jt: <b>${item.physicalQtyEaJt || '0'}</b></span>
         `;
       } else {
-        subInfo = `<div class="sub-title" style="font-size: 0.85rem; margin-top: 0.2rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}</div>`;
+        const hasVar = isSapVarianceItem(item);
+        const diffVal = hasVar ? (parseNumericQty(item.physicalQty) - parseNumericQty(item.sapQty)) : 0;
+        const diffSign = diffVal > 0 ? `+${diffVal}` : `${diffVal}`;
+        const varBadge = hasVar
+          ? `<span style="display:inline-block; margin-left:0.4rem; padding:0.12rem 0.45rem; border-radius:6px; font-size:0.74rem; font-weight:800; background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#f43f5e;">⚠️ Variance (${diffSign})</span>`
+          : '';
+        subInfo = `<div class="sub-title" style="font-size: 0.85rem; margin-top: 0.2rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}${varBadge}</div>`;
         infoFieldsHtml = `
           <span>Plant: <b>${item.plant || '-'}</b></span>
           <span>Storage Loc: <b>${item.storageLocation || '-'}</b></span>
           <span>Bin: <b>${item.bin || '-'}</b></span>
           <span>UM: <b>${item.um || '-'}</b></span>
-          <span>SAP Qty: <b>${item.sapQty || '0'}</b></span>
-          <span>Physical QTY: <b>${item.physicalQty || '0'}</b></span>
+          <span>SAP Qty: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.sapQty || '0'}</b></span>
+          <span>Physical QTY: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.physicalQty || '0'}</b></span>
         `;
       }
 
@@ -4442,8 +5133,19 @@ async function handleDownloadManifestExcel() {
       if (e.target === modal) modal.classList.remove('active');
     });
 
-    async function createQrLabelDataUrl(sapText, descText, snText) {
+    function buildQrPayload(sapText, plantText, storageLocText) {
+      const sapClean = String(sapText || 'NO-SAP').trim();
+      const plantClean = String(plantText || '').trim();
+      const slocClean = String(storageLocText || '').trim();
+      const parts = [`SAP: ${sapClean}`];
+      if (plantClean) parts.push(`Plant: ${plantClean}`);
+      if (slocClean) parts.push(`Storage Loc: ${slocClean}`);
+      return parts.join(' | ');
+    }
+
+    async function createQrLabelDataUrl(sapText, descText, snText, plantText = '', storageLocText = '') {
       const coloredLogoCanvas = await getColoredEniLogoCanvas();
+      const qrPayload = buildQrPayload(sapText, plantText, storageLocText);
 
       return new Promise((resolve) => {
         const tempDiv = document.createElement('div');
@@ -4453,7 +5155,7 @@ async function handleDownloadManifestExcel() {
 
         const qrSize = 225;
         new QRCode(tempDiv, {
-          text: String(sapText).trim(),
+          text: qrPayload,
           width: qrSize,
           height: qrSize,
           colorDark: "#000000",
@@ -4467,7 +5169,7 @@ async function handleDownloadManifestExcel() {
 
           const canvas = document.createElement('canvas');
           const width = 360;
-          const height = 315;
+          const height = 340;
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
@@ -4522,7 +5224,17 @@ async function handleDownloadManifestExcel() {
             ctx.fillText('eni', logoBoxX + logoBoxSize / 2, logoBoxY + logoBoxSize / 2);
           }
 
-          const dividerY = 242;
+          // Draw Plant and Storage Location row above the dashed divider
+          const metaRowY = 249;
+          ctx.fillStyle = '#0f172a';
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Plant: ${plantText || '-'}`, 14, metaRowY);
+          ctx.textAlign = 'right';
+          ctx.fillText(`Storage Loc: ${storageLocText || '-'}`, width - 14, metaRowY);
+
+          const dividerY = 266;
           ctx.strokeStyle = '#64748b';
           ctx.lineWidth = 1.5;
           ctx.setLineDash([5, 4]);
@@ -4532,7 +5244,7 @@ async function handleDownloadManifestExcel() {
           ctx.stroke();
           ctx.setLineDash([]);
 
-          const textRowTopY = 264;
+          const textRowTopY = 288;
           ctx.fillStyle = '#000000';
           ctx.textBaseline = 'middle';
 
@@ -4655,7 +5367,7 @@ async function handleDownloadManifestExcel() {
           });
 
           const estimatedTextLines = Math.ceil(String(descValue).length / 38);
-          const dynamicTextHeight = Math.max(244, estimatedTextLines * 18 + 24);
+          const dynamicTextHeight = Math.max(264, estimatedTextLines * 18 + 24);
           row.height = dynamicTextHeight;
 
           row.eachCell((cell) => {
@@ -4669,7 +5381,9 @@ async function handleDownloadManifestExcel() {
             };
           });
 
-          const imgDataUrl = await createQrLabelDataUrl(sapValue, descValue, snValue);
+          const plantValue = item.plant || '-';
+          const storageLocValue = item.storageLocation || item.location || '-';
+          const imgDataUrl = await createQrLabelDataUrl(sapValue, descValue, snValue, plantValue, storageLocValue);
           const imageId = workbook.addImage({
             base64: imgDataUrl,
             extension: 'png'
@@ -4677,7 +5391,7 @@ async function handleDownloadManifestExcel() {
 
           sheet.addImage(imageId, {
             tl: { col: 0.1, row: rowIndex - 0.96 },
-            ext: { width: 274, height: 240 }
+            ext: { width: 274, height: 259 }
           });
         }
 
@@ -4735,6 +5449,9 @@ async function handleDownloadManifestExcel() {
         const sapValue = (item.isWriteOff ? (item.sapCode || item.material) : item.sapCode) || 'NO-SAP';
         const descValue = item.description || 'No Description';
         const snValue = item.sn || 'N/A';
+        const plantValue = item.plant || '-';
+        const storageLocValue = item.storageLocation || item.location || '-';
+        const qrPayload = buildQrPayload(sapValue, plantValue, storageLocValue);
 
         const labelCard = document.createElement('div');
         labelCard.className = 'qr-label-card';
@@ -4747,6 +5464,10 @@ async function handleDownloadManifestExcel() {
               <img src="${ENI_LOGO_URL}" alt="Eni" class="qr-center-logo">
             </div>
           </div>
+          <div style="width: 100%; font-size: 0.75rem; font-weight: 700; color: #0f172a; margin-top: 0.45rem; display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
+            <span>Plant: ${plantValue}</span>
+            <span>Storage Loc: ${storageLocValue}</span>
+          </div>
           <div class="qr-label-bottom">
             <div class="qr-label-desc">${descValue}</div>
             <div class="qr-label-sn">SN: ${snValue}</div>
@@ -4756,7 +5477,7 @@ async function handleDownloadManifestExcel() {
         qrLabelsContainer.appendChild(labelCard);
 
         new QRCode(document.getElementById(qrBoxId), {
-          text: String(sapValue).trim(),
+          text: qrPayload,
           width: 185,
           height: 185,
           colorDark: "#000000",
@@ -4998,9 +5719,16 @@ async function handleDownloadManifestExcel() {
       } else if (/^out(?:\s+|$)/.test(rawTerm)) {
         activeItems = activeItems.filter(item => !item.isPtb && item.isOutOfSap);
         rawTerm = rawTerm.replace(/^out(?:\s+|$)/, '').trim();
+      } else if (/^var(?:iance|iants)?(?:\s+|$)/.test(rawTerm)) {
+        activeItems = activeItems.filter(item => isSapVarianceItem(item));
+        rawTerm = rawTerm.replace(/^var(?:iance|iants)?(?:\s+|$)/, '').trim();
       } else if (/^bin(?:\s+|$)/.test(rawTerm)) {
         rawTerm = rawTerm.replace(/^bin(?:\s+|$)/, '').trim();
         binFilterOnly = true;
+      }
+
+      if (mode === 'variance') {
+        activeItems = activeItems.filter(item => isSapVarianceItem(item));
       }
 
       if (binFilterOnly && !rawTerm) {
@@ -5157,6 +5885,641 @@ async function handleDownloadManifestExcel() {
         scannerContainer.classList.remove('active');
       }
     }
+
+    // =========================================================================
+    // EXECUTIVE DASHBOARD & NUMBERED PIPE RACK (PYR) OCCUPANCY ENGINE
+    // =========================================================================
+
+    /**
+     * Extracts strictly numbered pipe racks from a bin/location string.
+     * Examples matched:
+     *   "PYR1" -> [1]
+     *   "PYR 1" -> [1]
+     *   "PYR 1 & 2" -> [1, 2]
+     *   "PYR1&pyr2" -> [1, 2]
+     *   "PYR 1, 2, 3" -> [1, 2, 3]
+     *   "PYR-4 / PYR-5" -> [4, 5]
+     * Examples ignored:
+     *   "BTWPYR", "PYR AREA", "BIN A1", "YARD" -> []
+     */
+    function extractNumberedPyrs(rawLocationStr) {
+      if (!rawLocationStr) return [];
+      const text = String(rawLocationStr);
+      const pyrNumbers = new Set();
+
+      // Match a standalone word starting with PYR (case-insensitive, word boundary so BTWPYR is excluded)
+      // followed by a number and optional chained numbers separated by &, /, +, or commas (and optional repeated PYR)
+      const chainRegex = /\bpyr\s*[-_#:]?\s*(\d+(?:\s*(?:&|and|\/|\+|,)\s*(?:pyr\s*[-_#:]?\s*)?\d+)*)\b/gi;
+      let match;
+      while ((match = chainRegex.exec(text)) !== null) {
+        const groupText = match[1];
+        const nums = groupText.match(/\d+/g);
+        if (nums) {
+          nums.forEach(n => {
+            const parsed = parseInt(n, 10);
+            if (!isNaN(parsed) && parsed > 0) {
+              pyrNumbers.add(parsed);
+            }
+          });
+        }
+      }
+
+      return Array.from(pyrNumbers).sort((a, b) => a - b);
+    }
+
+    function parseNumericQty(val) {
+      if (val === undefined || val === null || val === '') return 0;
+      const cleaned = String(val).replace(/,/g, '').trim();
+      const num = parseFloat(cleaned);
+      return isNaN(num) ? 0 : num;
+    }
+
+    function getItemStockQty(item) {
+      if (item.isPtb) {
+        return parseNumericQty(item.quantity);
+      }
+      if (item.isOutOfSap) {
+        return parseNumericQty(item.physicalQtyEaJt || item.physicalQty || item.sapQty);
+      }
+      return parseNumericQty(item.physicalQty || item.sapQty || item.physicalQtyEaJt);
+    }
+
+    let selectedDashboardPyr = null;
+    let currentRackItemsCache = [];
+    let rackInspectorStatusFilter = 'all';
+    let rackInspectorViewMode = 'cards';
+
+    function isSapVarianceItem(item) {
+      if (!item || item.isPtb || !item.isSapStock) return false;
+      if (item.sapQty === '' || item.physicalQty === '') return false;
+      return parseNumericQty(item.sapQty) !== parseNumericQty(item.physicalQty);
+    }
+
+    function openVarianceExplorer(filterTabKey = null) {
+      switchTab(1);
+      if (filterTabKey && loadedDataMap[filterTabKey]) {
+        tabSelector.value = filterTabKey;
+      } else {
+        tabSelector.value = 'all';
+      }
+      searchInput.value = 'variance';
+      displayedItemCount = 50;
+      filterData();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function getItemInventoryStatus(item) {
+      if (item.isWriteOff) return 'writeoff';
+      const statusStr = String(item.status || '').toLowerCase();
+      const qty = getItemStockQty(item);
+      if (item.isOutOfSap || statusStr.includes('out of stock') || statusStr.includes('out stock') || statusStr.includes('out of sap') || qty <= 0) {
+        return 'outofsap';
+      }
+      return 'stock';
+    }
+
+    function getStatusMeta(statusKey) {
+      if (statusKey === 'writeoff') {
+        return { label: 'Write-Off', color: '#f43f5e', badgeClass: 'b-writeoff', cardClass: 'st-writeoff', rowClass: 'row-writeoff' };
+      }
+      if (statusKey === 'outofsap') {
+        return { label: 'Out of Stock', color: '#f59e0b', badgeClass: 'b-outofsap', cardClass: 'st-outofsap', rowClass: 'row-outofsap' };
+      }
+      return { label: 'In Stock', color: '#22c55e', badgeClass: 'b-stock', cardClass: 'st-stock', rowClass: '' };
+    }
+
+    function renderRackInspectorItems() {
+      const container = document.getElementById('rackInspectorContent');
+      const searchEl = document.getElementById('rackDetailSearchInput');
+      const clearBtn = document.getElementById('clearRackSearchBtn');
+      if (!container) return;
+
+      const rawQ = (searchEl ? searchEl.value : '').toLowerCase().trim();
+      if (clearBtn) clearBtn.style.display = rawQ ? 'inline-block' : 'none';
+
+      const terms = rawQ.split(',').map(t => t.trim()).filter(Boolean);
+
+      const filtered = currentRackItemsCache.filter(item => {
+        const st = getItemInventoryStatus(item);
+        if (rackInspectorStatusFilter === 'variance') {
+          if (!isSapVarianceItem(item)) return false;
+        } else if (rackInspectorStatusFilter !== 'all' && st !== rackInspectorStatusFilter) {
+          return false;
+        }
+        if (terms.length === 0) return true;
+
+        const haystack = [
+          item.sn,
+          getItemPartNo(item),
+          item.sapCode,
+          item.material,
+          item.description,
+          item.bin,
+          item.location,
+          item.plant,
+          item.storageLocation,
+          item.concession,
+          item.vendor,
+          item._tabName
+        ].map(v => String(v || '').toLowerCase()).join(' ');
+
+        return terms.every(t => {
+          const expanded = expandSearchTerm(t);
+          return expanded.some(ex => haystack.includes(ex));
+        });
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div style="padding: 1.5rem; text-align: center; color: var(--text-muted); background: var(--surface-subtle); border-radius: 10px; border: 1px dashed var(--border);">No items in <b>PYR ${selectedDashboardPyr}</b> match your search or status filter.</div>`;
+        return;
+      }
+
+      if (rackInspectorViewMode === 'cards') {
+        const grid = document.createElement('div');
+        grid.className = 'rack-small-cards-grid';
+        filtered.forEach(item => {
+          const st = getItemInventoryStatus(item);
+          const meta = getStatusMeta(st);
+          const qty = getItemStockQty(item);
+          const partNo = getItemPartNo(item);
+          const companyTag = item.isPtb
+            ? `<span style="color: var(--ptb-accent); font-weight: 700;">PTB</span>`
+            : `<span style="color: var(--ieoc-accent); font-weight: 700;">IEOC</span>`;
+
+          const card = document.createElement('div');
+          card.className = `rack-small-card ${meta.cardClass}`;
+          card.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.4rem;">
+              <span style="font-weight: 800; font-size: 0.88rem; color: var(--text-main);">SN: ${escapeHtml(item.sn || 'N/A')}</span>
+              <span class="pyr-mini-badge ${meta.badgeClass}">${meta.label}</span>
+            </div>
+            <div style="font-size: 0.76rem; color: var(--text-muted);">
+              ${companyTag} &bull; SAP: <b style="color: var(--text-main);">${escapeHtml(item.sapCode || item.material || '-')}</b>
+              ${partNo ? `<br>Part No: <b style="color: var(--text-main);">${escapeHtml(partNo)}</b>` : ''}
+            </div>
+            <div style="font-size: 0.8rem; color: var(--text-main); line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+              ${escapeHtml(item.description || 'No description')}
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 0.35rem; margin-top: auto; font-size: 0.76rem; color: var(--text-muted);">
+              <span>Bin: <b style="color: var(--text-main);">${escapeHtml(item.bin || item.location || '-')}</b></span>
+              <span>Qty: <b style="color: ${meta.color}; font-size: 0.85rem;">${qty.toLocaleString()} ${escapeHtml(item.um || '')}</b></span>
+            </div>
+          `;
+          card.addEventListener('click', () => openModal(item));
+          grid.appendChild(card);
+        });
+        container.innerHTML = '';
+        container.appendChild(grid);
+      } else {
+        const wrap = document.createElement('div');
+        wrap.className = 'rack-list-table-wrap';
+        const rowsHtml = filtered.map((item, idx) => {
+          const st = getItemInventoryStatus(item);
+          const meta = getStatusMeta(st);
+          const qty = getItemStockQty(item);
+          const partNo = getItemPartNo(item) || '-';
+          const companyText = item.isPtb ? 'PTB' : 'IEOC';
+          return `
+            <tr class="${meta.rowClass}" data-ridx="${idx}">
+              <td><span class="pyr-mini-badge ${meta.badgeClass}">${meta.label}</span></td>
+              <td style="font-weight: 700;">${escapeHtml(companyText)}</td>
+              <td style="font-weight: 700;">${escapeHtml(item.sn || '-')}</td>
+              <td>${escapeHtml(item.sapCode || item.material || '-')}</td>
+              <td>${escapeHtml(partNo)}</td>
+              <td style="max-width: 280px;">${escapeHtml(item.description || '-')}</td>
+              <td><b>${escapeHtml(item.bin || item.location || '-')}</b></td>
+              <td style="font-weight: 800; color: ${meta.color};">${qty.toLocaleString()} ${escapeHtml(item.um || '')}</td>
+            </tr>
+          `;
+        }).join('');
+
+        wrap.innerHTML = `
+          <table class="rack-list-table">
+            <thead>
+              <tr>
+                <th>Status</th>
+                <th>Company</th>
+                <th>SN</th>
+                <th>SAP / Material</th>
+                <th>Part No</th>
+                <th>Description</th>
+                <th>Bin / Location</th>
+                <th>Qty</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+        wrap.querySelectorAll('tbody tr').forEach(tr => {
+          tr.addEventListener('click', () => {
+            const idx = parseInt(tr.getAttribute('data-ridx'), 10);
+            if (filtered[idx]) openModal(filtered[idx]);
+          });
+        });
+        container.innerHTML = '';
+        container.appendChild(wrap);
+      }
+    }
+
+    function openRackInspector(pyrNum, rackItems) {
+      selectedDashboardPyr = pyrNum;
+      currentRackItemsCache = rackItems || [];
+      rackInspectorStatusFilter = 'all';
+
+      const panel = document.getElementById('rackInspectorPanel');
+      const titleEl = document.getElementById('rackInspectorTitle');
+      const subEl = document.getElementById('rackInspectorSubtitle');
+      const searchEl = document.getElementById('rackDetailSearchInput');
+
+      if (!panel) return;
+      if (searchEl) searchEl.value = '';
+
+      let stockCnt = 0;
+      let writeOffCnt = 0;
+      let outOfSapCnt = 0;
+      let varianceCnt = 0;
+      let totalUnits = 0;
+
+      currentRackItemsCache.forEach(it => {
+        totalUnits += getItemStockQty(it);
+        const st = getItemInventoryStatus(it);
+        if (st === 'writeoff') writeOffCnt++;
+        else if (st === 'outofsap') outOfSapCnt++;
+        else stockCnt++;
+        if (isSapVarianceItem(it)) varianceCnt++;
+      });
+
+      document.getElementById('rCountAll').textContent = currentRackItemsCache.length;
+      document.getElementById('rCountStock').textContent = stockCnt;
+      document.getElementById('rCountWriteOff').textContent = writeOffCnt;
+      document.getElementById('rCountOutOfSap').textContent = outOfSapCnt;
+      const rVarEl = document.getElementById('rCountVariance');
+      if (rVarEl) rVarEl.textContent = varianceCnt;
+
+      document.querySelectorAll('.rack-filter-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-rstatus') === 'all');
+      });
+
+      if (titleEl) titleEl.textContent = `🛢️ PYR ${pyrNum} — Rack Inventory Details`;
+      if (subEl) {
+        subEl.innerHTML = `Total Items: <b>${currentRackItemsCache.length}</b> (${Math.round(totalUnits).toLocaleString()} units) &bull; <span style="color:#22c55e;font-weight:700;">Stock: ${stockCnt}</span> &bull; <span style="color:#f43f5e;font-weight:700;">Write-Off: ${writeOffCnt}</span> &bull; <span style="color:#f59e0b;font-weight:700;">Out of Stock: ${outOfSapCnt}</span>`;
+      }
+
+      document.querySelectorAll('.pyr-rack-card').forEach(c => {
+        c.classList.toggle('selected-rack', c.getAttribute('data-pyr-num') === String(pyrNum));
+      });
+
+      panel.style.display = 'block';
+      renderRackInspectorItems();
+      panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderExecutiveDashboard() {
+      if (!dashboardKpiGrid || !pyrRacksGrid) return;
+
+      const allEntries = Object.entries(loadedDataMap);
+      let allItems = [];
+      allEntries.forEach(([, items]) => {
+        if (Array.isArray(items)) allItems = allItems.concat(items);
+      });
+
+      const filteredItems = allItems.filter(item => {
+        if (dashboardCompanyFilter === 'ieoc') return !item.isPtb;
+        if (dashboardCompanyFilter === 'ptb') return item.isPtb;
+        return true;
+      });
+
+      const rackMap = new Map();
+      let maxDetectedPyr = 0;
+      let nonPyrItemsCount = 0;
+      let stockItemsCount = 0;
+      let stockTotalUnits = 0;
+      let writeOffItemsCount = 0;
+      let writeOffTotalUnits = 0;
+      let outOfStockItemsCount = 0;
+      let outOfStockTotalUnits = 0;
+      let sapVarianceCount = 0;
+
+      filteredItems.forEach(item => {
+        const qty = getItemStockQty(item);
+        const st = getItemInventoryStatus(item);
+
+        if (st === 'writeoff') {
+          writeOffItemsCount++;
+          writeOffTotalUnits += qty;
+        } else if (st === 'outofsap') {
+          outOfStockItemsCount++;
+          outOfStockTotalUnits += qty;
+        } else {
+          stockItemsCount++;
+          stockTotalUnits += qty;
+        }
+
+        if (isSapVarianceItem(item)) {
+          sapVarianceCount++;
+        }
+
+        const combinedLoc = `${item.bin || ''} ${item.location || ''}`.trim();
+        const pyrs = extractNumberedPyrs(combinedLoc);
+
+        if (pyrs.length === 0) {
+          nonPyrItemsCount++;
+        } else {
+          pyrs.forEach(num => {
+            if (num > maxDetectedPyr) maxDetectedPyr = num;
+            if (!rackMap.has(num)) {
+              rackMap.set(num, {
+                items: [],
+                totalQty: 0,
+                hasIeoc: false,
+                hasPtb: false,
+                stockCount: 0,
+                writeOffCount: 0,
+                outOfSapCount: 0
+              });
+            }
+            const entry = rackMap.get(num);
+            entry.items.push(item);
+            entry.totalQty += qty;
+            if (item.isPtb) entry.hasPtb = true;
+            else entry.hasIeoc = true;
+
+            if (st === 'writeoff') entry.writeOffCount++;
+            else if (st === 'outofsap') entry.outOfSapCount++;
+            else entry.stockCount++;
+          });
+        }
+      });
+
+      const occupiedCount = rackMap.size;
+      const configuredTotal = (customTotalYardPyrs && customTotalYardPyrs > 0)
+        ? Math.max(customTotalYardPyrs, maxDetectedPyr)
+        : Math.max(maxDetectedPyr, 20);
+
+      const occupancyPct = configuredTotal > 0 ? Math.round((occupiedCount / configuredTotal) * 100) : 0;
+
+      // Render KPI Strip with distinct colors for Stock, Write-Off, and Out of Stock
+      dashboardKpiGrid.innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Occupied Pipe Racks (PYR)</div>
+          <div class="kpi-value" style="color: var(--accent);">${occupiedCount} <span style="font-size: 1rem; color: var(--text-muted); font-weight: 600;">/ ${configuredTotal} (${occupancyPct}%)</span></div>
+          <div class="kpi-progress-track"><div class="kpi-progress-fill" style="width: ${Math.min(occupancyPct, 100)}%;"></div></div>
+          <div class="kpi-sub">Free Racks: <b>${Math.max(0, configuredTotal - occupiedCount)}</b> &bull; Non-PYR Items: <b>${nonPyrItemsCount.toLocaleString()}</b></div>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #22c55e;">
+          <div class="kpi-label" style="color: #22c55e;">🟢 In Stock Items</div>
+          <div class="kpi-value" style="color: #22c55e;">${stockItemsCount.toLocaleString()}</div>
+          <div class="kpi-sub">Total Physical / Stock Qty: <b>${Math.round(stockTotalUnits).toLocaleString()}</b> units</div>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #f43f5e;">
+          <div class="kpi-label" style="color: #f43f5e;">🔴 Write-Off Items</div>
+          <div class="kpi-value" style="color: #f43f5e;">${writeOffItemsCount.toLocaleString()}</div>
+          <div class="kpi-sub">Total Write-Off Qty: <b>${Math.round(writeOffTotalUnits).toLocaleString()}</b> units</div>
+        </div>
+
+        <div class="kpi-card" style="border-left: 4px solid #f59e0b;">
+          <div class="kpi-label" style="color: #f59e0b;">🟠 Out of Stock / Out of SAP</div>
+          <div class="kpi-value" style="color: #f59e0b;">${outOfStockItemsCount.toLocaleString()}</div>
+          <div class="kpi-sub">
+            Out-of-SAP / Zero-Qty Qty: <b>${Math.round(outOfStockTotalUnits).toLocaleString()}</b> &bull;
+            <button type="button" id="locateVariantsKpiBtn" style="background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); color: #f43f5e; font-weight: 800; padding: 0.15rem 0.5rem; border-radius: 6px; cursor: pointer; font-size: 0.78rem;" title="Click to locate all SAP vs Physical Qty variant items">
+              🔍 SAP Variance: ${sapVarianceCount}
+            </button>
+          </div>
+        </div>
+      `;
+
+      const locateVariantsKpiBtn = document.getElementById('locateVariantsKpiBtn');
+      if (locateVariantsKpiBtn) {
+        locateVariantsKpiBtn.addEventListener('click', () => openVarianceExplorer(null));
+      }
+
+      if (pyrSummaryBadge) {
+        pyrSummaryBadge.textContent = `${occupiedCount} of ${configuredTotal} PYRs Occupied (${occupancyPct}%)`;
+      }
+
+      // Render Numbered PYR Grid with distinct colors for Stock vs Write-Off vs Out of Stock
+      pyrRacksGrid.innerHTML = '';
+      for (let r = 1; r <= configuredTotal; r++) {
+        const info = rackMap.get(r);
+        const card = document.createElement('div');
+        card.setAttribute('data-pyr-num', String(r));
+
+        if (info) {
+          const activeStatuses = [
+            info.stockCount > 0 ? 'stock' : null,
+            info.writeOffCount > 0 ? 'writeoff' : null,
+            info.outOfSapCount > 0 ? 'outofsap' : null
+          ].filter(Boolean);
+
+          let statusCardClass = 'occ-stock';
+          if (activeStatuses.length > 1) {
+            statusCardClass = 'occ-multi-status';
+          } else if (activeStatuses[0] === 'writeoff') {
+            statusCardClass = 'occ-writeoff';
+          } else if (activeStatuses[0] === 'outofsap') {
+            statusCardClass = 'occ-outofsap';
+          }
+
+          let ownerTag = 'IEOC';
+          if (info.hasIeoc && info.hasPtb) ownerTag = 'IEOC + PTB';
+          else if (info.hasPtb) ownerTag = 'PTB';
+
+          const totalCount = Math.max(info.items.length, 1);
+          const stockPct = (info.stockCount / totalCount) * 100;
+          const writeOffPct = (info.writeOffCount / totalCount) * 100;
+          const outOfSapPct = (info.outOfSapCount / totalCount) * 100;
+
+          const miniBadges = [];
+          if (info.stockCount > 0) miniBadges.push(`<span class="pyr-mini-badge b-stock">Stock: ${info.stockCount}</span>`);
+          if (info.writeOffCount > 0) miniBadges.push(`<span class="pyr-mini-badge b-writeoff">Write-Off: ${info.writeOffCount}</span>`);
+          if (info.outOfSapCount > 0) miniBadges.push(`<span class="pyr-mini-badge b-outofsap">Out: ${info.outOfSapCount}</span>`);
+
+          card.className = `pyr-rack-card occupied ${statusCardClass}${selectedDashboardPyr === r ? ' selected-rack' : ''}`;
+          card.title = `Click to inspect ${info.items.length} item(s) in PYR ${r}`;
+          card.innerHTML = `
+            <div class="pyr-rack-top">
+              <span class="pyr-rack-title">PYR ${r}</span>
+              <span class="pyr-status-pill occ">${info.items.length} items</span>
+            </div>
+            <div class="pyr-rack-stats">
+              <div>Company: <b>${ownerTag}</b> &bull; Qty: <b>${Math.round(info.totalQty).toLocaleString()}</b></div>
+            </div>
+            <div class="pyr-mini-badges">${miniBadges.join('')}</div>
+            <div class="pyr-status-bars" title="Stock: ${info.stockCount} | Write-Off: ${info.writeOffCount} | Out of Stock: ${info.outOfSapCount}">
+              ${stockPct > 0 ? `<div class="pyr-status-bar-seg seg-stock" style="width:${stockPct}%;"></div>` : ''}
+              ${writeOffPct > 0 ? `<div class="pyr-status-bar-seg seg-writeoff" style="width:${writeOffPct}%;"></div>` : ''}
+              ${outOfSapPct > 0 ? `<div class="pyr-status-bar-seg seg-outofsap" style="width:${outOfSapPct}%;"></div>` : ''}
+            </div>
+          `;
+          card.addEventListener('click', () => openRackInspector(r, info.items));
+        } else {
+          card.className = 'pyr-rack-card empty';
+          card.innerHTML = `
+            <div class="pyr-rack-top">
+              <span class="pyr-rack-title">PYR ${r}</span>
+              <span class="pyr-status-pill free">Empty</span>
+            </div>
+            <div class="pyr-rack-stats">
+              <div>Available Rack</div>
+              <div>0 items stored</div>
+            </div>
+          `;
+        }
+        pyrRacksGrid.appendChild(card);
+      }
+
+      if (selectedDashboardPyr !== null) {
+        if (rackMap.has(selectedDashboardPyr)) {
+          openRackInspector(selectedDashboardPyr, rackMap.get(selectedDashboardPyr).items);
+        } else {
+          const panel = document.getElementById('rackInspectorPanel');
+          if (panel) panel.style.display = 'none';
+          selectedDashboardPyr = null;
+        }
+      }
+
+      // Render Sheet-by-Sheet Breakdown Table
+      if (sheetBreakdownBody) {
+        if (allEntries.length === 0) {
+          sheetBreakdownBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color: var(--text-muted); padding: 1.25rem;">No Excel files loaded yet. Go to Settings to load IEOC or PTB sheets.</td></tr>`;
+        } else {
+          sheetBreakdownBody.innerHTML = allEntries.map(([tabKey, items]) => {
+            const isPtbTab = items[0] && items[0].isPtb;
+            const companyLabel = isPtbTab
+              ? `<span style="color: var(--ptb-accent); font-weight: 700;">Petrobel (PTB)</span>`
+              : `<span style="color: var(--ieoc-accent); font-weight: 700;">IEOC</span>`;
+            const tabPyrs = new Set();
+            let qtySum = 0;
+            let varCount = 0;
+            items.forEach(it => {
+              qtySum += getItemStockQty(it);
+              extractNumberedPyrs(`${it.bin || ''} ${it.location || ''}`).forEach(p => tabPyrs.add(p));
+              if (isSapVarianceItem(it)) {
+                varCount++;
+              }
+            });
+            const sortedPyrs = Array.from(tabPyrs).sort((a, b) => a - b);
+            const pyrListText = sortedPyrs.length > 0
+              ? `${sortedPyrs.length} (${sortedPyrs.slice(0, 6).map(n => 'PYR ' + n).join(', ')}${sortedPyrs.length > 6 ? '...' : ''})`
+              : '0';
+
+            return `
+              <tr>
+                <td>${companyLabel}</td>
+                <td style="font-weight: 600;">${tabKey}</td>
+                <td>${items.length.toLocaleString()}</td>
+                <td>${Math.round(qtySum).toLocaleString()}</td>
+                <td>${pyrListText}</td>
+                <td>${isPtbTab ? '-' : (varCount > 0 ? `<button type="button" class="sheet-var-locate-btn" data-tabkey="${escapeHtml(tabKey)}" style="background: rgba(244, 63, 94, 0.14); border: 1px solid rgba(244, 63, 94, 0.45); color: #f43f5e; font-weight: 800; padding: 0.22rem 0.55rem; border-radius: 6px; cursor: pointer; font-size: 0.8rem;" title="Locate ${varCount} variant(s) in this sheet">🔍 ${varCount}</button>` : '0')}</td>
+              </tr>
+            `;
+          }).join('');
+          sheetBreakdownBody.querySelectorAll('.sheet-var-locate-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const tk = btn.getAttribute('data-tabkey');
+              openVarianceExplorer(tk);
+            });
+          });
+        }
+      }
+    }
+
+    if (drawerDashboardBtn) {
+      drawerDashboardBtn.addEventListener('click', () => {
+        closeSideMenu();
+        switchTab(5);
+      });
+    }
+
+    document.querySelectorAll('.company-pill-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.company-pill-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        dashboardCompanyFilter = btn.getAttribute('data-company-filter') || 'all';
+        renderExecutiveDashboard();
+      });
+    });
+
+    if (totalYardPyrsInput) {
+      const savedTotalPyrs = localStorage.getItem('inventory_total_yard_pyrs');
+      if (savedTotalPyrs) {
+        const parsed = parseInt(savedTotalPyrs, 10);
+        if (!isNaN(parsed) && parsed > 0) {
+          customTotalYardPyrs = parsed;
+          totalYardPyrsInput.value = parsed;
+        }
+      }
+      totalYardPyrsInput.addEventListener('input', () => {
+        const val = parseInt(totalYardPyrsInput.value, 10);
+        if (!isNaN(val) && val > 0) {
+          customTotalYardPyrs = val;
+          localStorage.setItem('inventory_total_yard_pyrs', String(val));
+        } else {
+          customTotalYardPyrs = null;
+          localStorage.removeItem('inventory_total_yard_pyrs');
+        }
+        renderExecutiveDashboard();
+      });
+    }
+
+
+    const rackDetailSearchInput = document.getElementById('rackDetailSearchInput');
+    const clearRackSearchBtn = document.getElementById('clearRackSearchBtn');
+    const closeRackInspectorBtn = document.getElementById('closeRackInspectorBtn');
+
+    if (rackDetailSearchInput) {
+      rackDetailSearchInput.addEventListener('input', () => {
+        renderRackInspectorItems();
+      });
+    }
+
+    if (clearRackSearchBtn) {
+      clearRackSearchBtn.addEventListener('click', () => {
+        if (rackDetailSearchInput) rackDetailSearchInput.value = '';
+        renderRackInspectorItems();
+      });
+    }
+
+    document.querySelectorAll('.rack-filter-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.rack-filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        rackInspectorStatusFilter = btn.getAttribute('data-rstatus') || 'all';
+        renderRackInspectorItems();
+      });
+    });
+
+    document.querySelectorAll('.rack-view-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.rack-view-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        rackInspectorViewMode = btn.getAttribute('data-rview') || 'cards';
+        renderRackInspectorItems();
+      });
+    });
+
+    if (closeRackInspectorBtn) {
+      closeRackInspectorBtn.addEventListener('click', () => {
+        const panel = document.getElementById('rackInspectorPanel');
+        if (panel) panel.style.display = 'none';
+        selectedDashboardPyr = null;
+        document.querySelectorAll('.pyr-rack-card').forEach(c => c.classList.remove('selected-rack'));
+      });
+    }
+
+    if (printDashboardBtn) {
+      printDashboardBtn.addEventListener('click', () => {
+        document.body.classList.add('printing-dashboard');
+        window.print();
+        setTimeout(() => {
+          document.body.classList.remove('printing-dashboard');
+        }, 500);
+      });
+    }
+
   </script>
 </body>
 </html>
