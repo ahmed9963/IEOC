@@ -1543,6 +1543,7 @@
       position: relative;
       min-height: 190px;
       padding-left: 24px;
+      padding-right: 24px;
     }
 
     .qr-sap-rotated {
@@ -1557,6 +1558,20 @@
       color: #000000;
       white-space: nowrap;
       font-family: monospace;
+    }
+
+    .qr-tab-rotated {
+      position: absolute;
+      right: -20px;
+      top: 50%;
+      transform: translateY(-50%) rotate(90deg);
+      transform-origin: center center;
+      font-weight: 800;
+      font-size: 0.85rem;
+      letter-spacing: 0.03em;
+      color: #000000;
+      white-space: nowrap;
+      font-family: system-ui, -apple-system, sans-serif;
     }
 
     .qr-code-box {
@@ -6147,7 +6162,7 @@ async function handleShareManifestWhatsApp() {
       return parts.join(' | ');
     }
 
-    async function createQrLabelDataUrl(sapText, descText, snText, plantText = '', storageLocText = '') {
+    async function createQrLabelDataUrl(sapText, descText, snText, plantText = '', storageLocText = '', tabNameText = '') {
       const coloredLogoCanvas = await getColoredEniLogoCanvas();
       const qrPayload = buildQrPayload(sapText, plantText, storageLocText);
 
@@ -6194,7 +6209,26 @@ async function handleShareManifestWhatsApp() {
           ctx.fillText(String(sapText), 0, 0);
           ctx.restore();
 
-          const qrX = 62;
+          const cleanTabName = String(tabNameText || '').trim();
+          if (cleanTabName) {
+            ctx.save();
+            ctx.translate(width - 28, 120);
+            ctx.rotate(Math.PI / 2);
+            ctx.fillStyle = '#000000';
+            let tabFontSize = 16;
+            ctx.font = `bold ${tabFontSize}px system-ui, sans-serif`;
+            const maxTabWidth = qrSize;
+            while (ctx.measureText(cleanTabName).width > maxTabWidth && tabFontSize > 10) {
+              tabFontSize -= 1;
+              ctx.font = `bold ${tabFontSize}px system-ui, sans-serif`;
+            }
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(cleanTabName, 0, 0);
+            ctx.restore();
+          }
+
+          const qrX = Math.round((width - qrSize) / 2);
           const qrY = 8;
           if (qrCanvas) {
             ctx.drawImage(qrCanvas, qrX, qrY, qrSize, qrSize);
@@ -6299,14 +6333,8 @@ async function handleShareManifestWhatsApp() {
         return;
       }
 
-      const eligibleItems = selectedItemsList.filter(item =>
-        item.isSapStock || item.isWriteOff || item.isPtb
-      );
-
-      if (eligibleItems.length === 0) {
-        alert("None of the items in your cart belong to the Stock or Write Off tabs.");
-        return;
-      }
+      // Include all marked items in the cart (supports 8, 15, 30, or any count)
+      const eligibleItems = selectedItemsList;
 
       const originalBtnText = exportQrExcelBtn.innerHTML;
       exportQrExcelBtn.innerHTML = '⏳ Generating...';
@@ -6314,103 +6342,81 @@ async function handleShareManifestWhatsApp() {
 
       try {
         const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet('QR Code Labels');
-
-        sheet.columns = [
-          { header: 'QR Label', key: 'qrLabel', width: 42 },
-          { header: 'SN', key: 'sn', width: 14 },
-          { header: 'Part no', key: 'partNo', width: 22 },
-          { header: 'SAP Code / Material', key: 'sap', width: 20 },
-          { header: 'Bin Location', key: 'bin', width: 16 },
-          { header: 'Physical Qty', key: 'physicalQty', width: 15 },
-          { header: 'Quantity Ea.Jt.', key: 'qtyEaJt', width: 17 },
-          { header: 'Description', key: 'desc', width: 35 },
-          { header: 'Source Tab', key: 'tab', width: 20 }
-        ];
-
-        const headerRow = sheet.getRow(1);
-        headerRow.height = 30;
-        headerRow.eachCell((cell) => {
-          cell.fill = {
-            type: 'pattern',
-            pattern: 'solid',
-            fgColor: { argb: 'FFF97316' }
-          };
-          cell.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
-          cell.alignment = { horizontal: 'center', vertical: 'center', wrapText: true };
-          cell.border = {
-            top: { style: 'thin' },
-            left: { style: 'thin' },
-            bottom: { style: 'thin' },
-            right: { style: 'thin' }
-          };
+        const sheet = workbook.addWorksheet('QR Code Labels', {
+          views: [{ showGridLines: false }],
+          pageSetup: {
+            paperSize: 9, // A4
+            orientation: 'portrait',
+            fitToPage: true,
+            fitToWidth: 1,
+            fitToHeight: 0,
+            margins: {
+              left: 0.15,
+              right: 0.15,
+              top: 0.15,
+              bottom: 0.15,
+              header: 0,
+              footer: 0
+            }
+          }
         });
+
+        // 3 columns x 5 rows = 15 QR code photos per printed page
+        // QR cell size: 237 px width x 229 px height
+        const COLS_PER_PAGE = 3;
+        const ROWS_PER_PAGE = 5;
+        const CELL_WIDTH_PX = 237;
+        const CELL_HEIGHT_PX = 229;
+        // ExcelJS column width in character units (~7px per char + 5px padding -> (237 - 5) / 7 = 33.14)
+        const COL_WIDTH = Number(((CELL_WIDTH_PX - 5) / 7).toFixed(2));
+        // ExcelJS row height in points (96 DPI -> 72 PPI: 229 * 0.75 = 171.75 pt)
+        const ROW_HEIGHT = Number((CELL_HEIGHT_PX * 0.75).toFixed(2));
+        const IMG_WIDTH_PX = 231;
+        const IMG_HEIGHT_PX = 218; // Fits cleanly inside 237x229 px cell while preserving 360:340 aspect ratio
+
+        for (let c = 1; c <= COLS_PER_PAGE; c++) {
+          sheet.getColumn(c).width = COL_WIDTH;
+        }
+
+        const totalRowsNeeded = Math.ceil(eligibleItems.length / COLS_PER_PAGE);
+        for (let r = 1; r <= totalRowsNeeded; r++) {
+          const excelRow = sheet.getRow(r);
+          excelRow.height = ROW_HEIGHT;
+          for (let c = 1; c <= COLS_PER_PAGE; c++) {
+            const cell = excelRow.getCell(c);
+            cell.value = null;
+            cell.border = {};
+          }
+          // Explicit horizontal page break after every 5th row so each printed page contains 15 QR codes (3x5)
+          if (r % ROWS_PER_PAGE === 0 && r < totalRowsNeeded) {
+            excelRow.addPageBreak();
+          }
+        }
 
         for (let i = 0; i < eligibleItems.length; i++) {
           const item = eligibleItems[i];
           const sapValue = (item.isWriteOff ? (item.sapCode || item.material) : item.sapCode) || 'NO-SAP';
           const descValue = item.description || 'No Description';
           const snValue = item.sn || 'N/A';
-          const partNoValue = getItemPartNo(item) || '-';
-          const binValue = item.bin || item.location || '-';
-          const physicalQtyValue = item.physicalQty || item.quantity || '0';
-          const qtyEaJtValue = item.physicalQtyEaJt || '-';
-          const tabValue = item._tabName || (item.isPtb ? 'PTB Stock File' : '');
-
-          const rowIndex = i + 2;
-          const row = sheet.addRow({
-            qrLabel: '',
-            sn: snValue,
-            partNo: partNoValue,
-            sap: sapValue,
-            bin: binValue,
-            physicalQty: physicalQtyValue,
-            qtyEaJt: qtyEaJtValue,
-            desc: descValue,
-            tab: tabValue
-          });
-
-          const estimatedTextLines = Math.ceil(String(descValue).length / 38);
-          const dynamicTextHeight = Math.max(264, estimatedTextLines * 18 + 24);
-          row.height = dynamicTextHeight;
-
-          row.eachCell((cell) => {
-            cell.font = { bold: true, color: { argb: 'FF000000' }, size: 11 };
-            cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-            cell.border = {
-              top: { style: 'thin', color: { argb: 'FFE5E7EB' } },
-              left: { style: 'thin', color: { argb: 'FFE5E7EB' } },
-              bottom: { style: 'thin', color: { argb: 'FFE5E7EB' } },
-              right: { style: 'thin', color: { argb: 'FFE5E7EB' } }
-            };
-          });
-
           const plantValue = item.plant || '-';
           const storageLocValue = item.storageLocation || item.location || '-';
-          const imgDataUrl = await createQrLabelDataUrl(sapValue, descValue, snValue, plantValue, storageLocValue);
+          const tabNameValue = item.isPtb ? 'Petrobel' : String(item._tabName || '').trim();
+
+          const imgDataUrl = await createQrLabelDataUrl(sapValue, descValue, snValue, plantValue, storageLocValue, tabNameValue);
           const imageId = workbook.addImage({
             base64: imgDataUrl,
             extension: 'png'
           });
 
+          const zeroBasedRow = Math.floor(i / COLS_PER_PAGE);
+          const zeroBasedCol = i % COLS_PER_PAGE;
+
           sheet.addImage(imageId, {
-            tl: { col: 0.1, row: rowIndex - 0.96 },
-            ext: { width: 274, height: 259 }
+            tl: { col: zeroBasedCol + 0.015, row: zeroBasedRow + 0.02 },
+            ext: { width: IMG_WIDTH_PX, height: IMG_HEIGHT_PX },
+            editAs: 'oneCell'
           });
         }
-
-        sheet.columns.forEach((column, colIdx) => {
-          if (colIdx === 0) {
-            column.width = 40;
-            return;
-          }
-          let maxLen = String(column.header || '').length;
-          column.eachCell({ includeEmpty: false }, (cell) => {
-            const val = cell.value ? String(cell.value) : '';
-            maxLen = Math.max(maxLen, val.length);
-          });
-          column.width = Math.min(Math.max(maxLen + 5, 12), 55);
-        });
 
         const buffer = await workbook.xlsx.writeBuffer();
         const blob = new Blob([buffer], {
@@ -6422,7 +6428,7 @@ async function handleShareManifestWhatsApp() {
         link.download = `Cart_QR_Labels_${dateStr}.xlsx`;
         link.click();
         URL.revokeObjectURL(link.href);
-        showStatusBanner(`Exported QR Excel sheet with <strong>${eligibleItems.length}</strong> QR label(s).`);
+        showStatusBanner(`Exported QR Excel sheet with <strong>${eligibleItems.length}</strong> QR photo(s) (15 per page, 237×229 px cells).`);
       } catch (err) {
         alert("Failed to generate QR Excel sheet: " + err.message);
       } finally {
@@ -6438,14 +6444,7 @@ async function handleShareManifestWhatsApp() {
         return;
       }
 
-      const eligibleItems = selectedItemsList.filter(item => 
-        item.isSapStock || item.isWriteOff || item.isPtb
-      );
-
-      if (eligibleItems.length === 0) {
-        alert("None of the items in your cart belong to the Stock or Write Off tabs.");
-        return;
-      }
+      const eligibleItems = selectedItemsList;
 
       qrLabelsContainer.innerHTML = '';
 
@@ -6455,6 +6454,7 @@ async function handleShareManifestWhatsApp() {
         const snValue = item.sn || 'N/A';
         const plantValue = item.plant || '-';
         const storageLocValue = item.storageLocation || item.location || '-';
+        const tabNameValue = item.isPtb ? 'Petrobel' : String(item._tabName || '').trim();
         const qrPayload = buildQrPayload(sapValue, plantValue, storageLocValue);
 
         const labelCard = document.createElement('div');
@@ -6467,6 +6467,7 @@ async function handleShareManifestWhatsApp() {
             <div id="${qrBoxId}" class="qr-code-box">
               <img src="${ENI_LOGO_URL}" alt="Eni" class="qr-center-logo">
             </div>
+            <div class="qr-tab-rotated">${escapeHtml(tabNameValue)}</div>
           </div>
           <div style="width: 100%; font-size: 0.75rem; font-weight: 700; color: #0f172a; margin-top: 0.45rem; display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;">
             <span>Plant: ${plantValue}</span>
