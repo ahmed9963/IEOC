@@ -4405,7 +4405,8 @@ async function handleDownloadManifestExcel() {
       let headerRowIndex = 0;
       const headerKeywords = [
         'sap', 'description', 'material', 'part no', 'partno', 'part number',
-        'p/n', 'pn', 'bin', 'location', 'plant', 'concession', 'quantity', 'qty', 'sn', 's.n'
+        'p/n', 'pn', 'bin', 'location', 'plant', 'concession', 'quantity', 'qty',
+        'sn', 's.n', 'ea', 'jt', 'unt', 'status', 'vendor'
       ];
 
       for (let r = 0; r < Math.min(matrix.length, 10); r++) {
@@ -4795,27 +4796,73 @@ async function handleDownloadManifestExcel() {
       return qtyCols;
     }
 
+    function extractCommentText(cell) {
+      if (!cell) return "";
+      if (Array.isArray(cell.c) && cell.c.length > 0) {
+        return cell.c
+          .map(c => {
+            if (typeof c === "string") return c.trim();
+            if (c && typeof c.t === "string") return c.t.trim();
+            if (c && Array.isArray(c.r)) return c.r.map(seg => seg.t || "").join("").trim();
+            return "";
+          })
+          .filter(Boolean)
+          .join("\n");
+      }
+      return "";
+    }
+
     function getAllQtyComments(worksheet, headerExcelRow, targetExcelRow) {
-      let comments = [];
-      for (let cellRef in worksheet) {
+      if (!worksheet) return "";
+      const qtyComments = [];
+      const otherRowComments = [];
+      const headerByCol = {};
+
+      for (const cellRef in worksheet) {
         if (cellRef[0] === '!') continue;
-        const colLetter = cellRef.replace(/[0-9]/g, '');
-        const rowNum = parseInt(cellRef.replace(/[^0-9]/g, ''), 10);
-        
+        const match = cellRef.match(/^([A-Z]+)(\d+)$/i);
+        if (!match) continue;
+        const colLetter = match[1].toUpperCase();
+        const rowNum = parseInt(match[2], 10);
+
         if (rowNum === headerExcelRow) {
-          const headerVal = String(worksheet[cellRef].v || '').trim().toLowerCase();
-          if (headerVal.includes('qty') || headerVal.includes('quantity')) {
-            const targetCellRef = colLetter + targetExcelRow;
-            const targetCell = worksheet[targetCellRef];
-            if (targetCell && targetCell.c && targetCell.c.length > 0) {
-              const headerName = String(worksheet[cellRef].v || '').trim();
-              const cellCommentText = targetCell.c.map(c => c.t).join("\n");
-              comments.push(`• [${headerName}]:\n${cellCommentText}`);
+          const cellObj = worksheet[cellRef];
+          headerByCol[colLetter] = String((cellObj && (cellObj.w ?? cellObj.v)) || '')
+            .replace(/[\r\n\t]+/g, ' ')
+            .trim();
+        }
+      }
+
+      for (const cellRef in worksheet) {
+        if (cellRef[0] === '!') continue;
+        const match = cellRef.match(/^([A-Z]+)(\d+)$/i);
+        if (!match) continue;
+        const colLetter = match[1].toUpperCase();
+        const rowNum = parseInt(match[2], 10);
+
+        if (rowNum === targetExcelRow) {
+          const noteText = extractCommentText(worksheet[cellRef]);
+          if (noteText) {
+            const colLabel = headerByCol[colLetter] || colLetter;
+            const looseCol = normalizeLooseKey(colLabel);
+            const formatted = `• [${colLabel} (${cellRef})]:\n${noteText}`;
+            if (
+              looseCol.includes('qty') ||
+              looseCol.includes('quantity') ||
+              looseCol.includes('ea') ||
+              looseCol.includes('jt') ||
+              looseCol.includes('unt')
+            ) {
+              qtyComments.push(formatted);
+            } else {
+              otherRowComments.push(formatted);
             }
           }
         }
       }
-      return comments.join("\n\n");
+
+      const combined = qtyComments.length > 0 ? qtyComments : otherRowComments;
+      return combined.join("\n\n");
     }
 
     function processExcelFiles(files) {
@@ -4902,6 +4949,14 @@ async function handleDownloadManifestExcel() {
         .toLowerCase();
     }
 
+    function normalizeLooseKey(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[\r\n\t]+/g, ' ')
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
     function extractPartNoFromRow(row) {
       const exactNormalizedTargets = [
         'part no',
@@ -4928,21 +4983,37 @@ async function handleDownloadManifestExcel() {
 
       const rowKeys = Object.keys(row);
       for (const rk of rowKeys) {
-        const norm = normalizeHeaderKey(rk).replace(/_\d+$/, '');
-        if (exactNormalizedTargets.includes(norm)) {
+        const cleanRk = rk.replace(/_\d+$/, '');
+        const norm = normalizeHeaderKey(cleanRk);
+        const loose = normalizeLooseKey(cleanRk);
+        if (
+          exactNormalizedTargets.includes(norm) ||
+          loose === 'part no' ||
+          loose === 'partno' ||
+          loose === 'part number' ||
+          loose === 'p n' ||
+          loose === 'pn' ||
+          loose === 'p n sn' ||
+          loose === 'pn sn' ||
+          loose === 'part ser no'
+        ) {
           const val = row[rk] !== undefined ? String(row[rk]).trim() : "";
           if (val !== "") return val;
         }
       }
 
       for (const rk of rowKeys) {
-        const norm = normalizeHeaderKey(rk).replace(/_\d+$/, '');
+        const cleanRk = rk.replace(/_\d+$/, '');
+        const norm = normalizeHeaderKey(cleanRk);
+        const loose = normalizeLooseKey(cleanRk);
         const isPartHeader =
           norm.startsWith('part no') ||
           norm.includes('part no') ||
           norm.includes('part number') ||
           norm.includes('p/n') ||
-          /\bpn\b/.test(norm);
+          loose.startsWith('part no ') ||
+          loose.includes('part number') ||
+          /\bpn\b/.test(loose);
         if (isPartHeader) {
           const val = row[rk] !== undefined ? String(row[rk]).trim() : "";
           if (val !== "") return val;
@@ -4964,6 +5035,28 @@ async function handleDownloadManifestExcel() {
 
       const snVal = getFirstColumnVal(row) || getVal(['sn', 's.n.', 'serial no', 'serial number', 'item', 'item no', 'no']) || String(index + 1);
       const partNoVal = extractPartNoFromRow(row);
+
+      let physicalQtyEaJtVal = getVal([
+        'physical qty. ea./jt.',
+        'physical qty. ea.\\jt.',
+        'physical qty. ea.jt.',
+        'physical qty ea jt',
+        'qty by ea',
+        'physical qty ea',
+        'ea/jt',
+        'quantity jt/ea',
+        'quantity jt\\ea'
+      ]);
+
+      if (!physicalQtyEaJtVal) {
+        const eaJtKey = Object.keys(row).find(rk => {
+          const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
+          return loose.includes('ea') && loose.includes('jt');
+        });
+        if (eaJtKey !== undefined && row[eaJtKey] !== undefined) {
+          physicalQtyEaJtVal = String(row[eaJtKey]).trim();
+        }
+      }
 
       const uniqueKey = `${sourceTabName}_${index}_${getVal(['sap code', 'material']) || partNoVal || snVal || index}`;
       const qtyComments = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
@@ -4991,7 +5084,7 @@ async function handleDownloadManifestExcel() {
         bin: getVal(['bin', 'bin location', 'shelf']),
         sapQty: getVal(['sap qty', 'sap quantity', 'sap_qty', 'system qty']),
         physicalQty: getVal(['physical qty', 'phyical qty', 'physical quantity', 'phy_qty']),
-        physicalQtyEaJt: getVal(['physical qty. ea./jt.', 'physical qty. ea.\\jt.', 'physical qty ea jt', 'qty by ea', 'physical qty ea', 'ea/jt', 'quantity jt/ea', 'quantity jt\\ea']),
+        physicalQtyEaJt: physicalQtyEaJtVal,
         allQtyCols: extractQtyColumns(row),
         comment: qtyComments
       };
@@ -5010,6 +5103,17 @@ async function handleDownloadManifestExcel() {
       const snVal = getFirstColumnVal(row) || getVal(['sn', 's.n.', 'serial no', 'serial number']) || String(index + 1);
       const partNoVal = extractPartNoFromRow(row);
 
+      let quantityVal = getVal(['quantity', 'qty', 'total qty', 'stock qty', 'balance qty']);
+      if (!quantityVal) {
+        const qtyKey = Object.keys(row).find(rk => {
+          const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
+          return loose === 'quantity' || loose === 'qty' || loose.startsWith('quantity ') || loose.startsWith('qty ');
+        });
+        if (qtyKey !== undefined && row[qtyKey] !== undefined) {
+          quantityVal = String(row[qtyKey]).trim();
+        }
+      }
+
       const uniqueKey = `${sourceTabName}_${index}_${getVal(['sap. code', 'sap code']) || partNoVal || snVal || index}`;
       const qtyComments = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
 
@@ -5027,7 +5131,7 @@ async function handleDownloadManifestExcel() {
         matlGroup: getVal(['matl group', 'material group']),
         partNo: partNoVal,
         um: getVal(['unt.', 'unt', 'uom', 'unit']),
-        quantity: getVal(['quantity', 'qty']),
+        quantity: quantityVal,
         allQtyCols: extractQtyColumns(row),
         comment: qtyComments,
         location: getVal(['location', 'bin', 'loc'])
