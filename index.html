@@ -2866,15 +2866,23 @@
 
       <div style="width: 100%; border-top: 1px solid var(--border); padding-top: 1rem; text-align: left;">
         <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.4rem;">
-          <h4 style="color: var(--ptb-accent); font-size: 0.98rem;">📦 Marked PTB Items in Cart (<span id="cmPtbCount">0</span>)</h4>
-          <span style="font-size: 0.75rem; color: var(--text-muted);">Rows starting at 21 (A, B, H, I, J)</span>
+          <h4 style="color: var(--ptb-accent); font-size: 0.98rem;">📦 Manifest Items &amp; Manual Notes (<span id="cmPtbCount">0</span>)</h4>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">Rows starting at 21 (A, B, H, I, J)</span>
+            <button type="button" id="cmAddLineBtn" class="bulk-btn mark-all" style="padding: 0.35rem 0.75rem;">
+              ➕ Add Empty / Manual Line
+            </button>
+          </div>
         </div>
         <div id="cmPtbItemsPreview"></div>
       </div>
 
       <div style="display: flex; gap: 0.75rem; width: 100%; justify-content: center; flex-wrap: wrap; margin-top: 0.5rem;">
-        <button type="button" id="downloadManifestExcelBtn" class="export-btn" style="max-width: 280px;">
-          📥 Download Manifest Excel Sheet
+        <button type="button" id="downloadManifestExcelBtn" class="export-btn" style="max-width: 265px;">
+          📥 Download Manifest Excel
+        </button>
+        <button type="button" id="whatsappManifestBtn" class="whatsapp-btn" style="max-width: 265px;">
+          💬 Share Manifest via WhatsApp
         </button>
       </div>
     </div>
@@ -3091,6 +3099,7 @@
     let currentTab = 1;
 
     let manifestTemplateState = null;
+    let manifestManualLines = [{ id: "manual_init_1", description: "", partNo: "", unt: "", qty: "" }];
     let manifestFieldsState = {
       truckNo: "",
       contractor: "",
@@ -3165,6 +3174,8 @@
     const manifestTemplateStatus = document.getElementById('manifestTemplateStatus');
     const removeManifestBtn = document.getElementById('removeManifestBtn');
     const downloadManifestExcelBtn = document.getElementById('downloadManifestExcelBtn');
+    const whatsappManifestBtn = document.getElementById('whatsappManifestBtn');
+    const cmAddLineBtn = document.getElementById('cmAddLineBtn');
     const cmPtbCount = document.getElementById('cmPtbCount');
     const cmPtbItemsPreview = document.getElementById('cmPtbItemsPreview');
 
@@ -3285,38 +3296,125 @@
       }
     }
 
+    function saveManifestManualLinesToStorage() {
+      try {
+        localStorage.setItem('inventory_manifest_manual_lines', JSON.stringify(manifestManualLines));
+      } catch (e) {}
+    }
+
+    function addManifestManualLine() {
+      manifestManualLines.push({
+        id: 'manual_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        description: '',
+        partNo: '',
+        unt: '',
+        qty: ''
+      });
+      saveManifestManualLinesToStorage();
+      renderCmPtbPreview();
+    }
+
+    function deleteManifestManualLine(lineId) {
+      manifestManualLines = manifestManualLines.filter(l => l.id !== lineId);
+      saveManifestManualLinesToStorage();
+      renderCmPtbPreview();
+    }
+
+    function getCombinedManifestRows() {
+      const ptbItems = getSelectedItemsList().filter(i => i.isPtb);
+      const rows = [];
+      ptbItems.forEach((item) => {
+        const cartQty = Number(markedQuantities[item._uniqueKey] || 1);
+        rows.push({
+          isManual: false,
+          uniqueKey: item._uniqueKey,
+          description: item.description || '',
+          partNo: getItemPartNo(item) || '',
+          unt: getPtbItemUnt(item) || '',
+          qty: Number.isNaN(cartQty) ? 1 : cartQty
+        });
+      });
+      manifestManualLines.forEach((line) => {
+        rows.push({
+          isManual: true,
+          id: line.id,
+          description: line.description || '',
+          partNo: line.partNo || '',
+          unt: line.unt || '',
+          qty: line.qty !== undefined && line.qty !== null ? String(line.qty) : ''
+        });
+      });
+      return rows;
+    }
+
     function renderCmPtbPreview() {
-      const ptbItems = getSelectedItemsList().filter(item => item.isPtb);
-      if (cmPtbCount) cmPtbCount.textContent = ptbItems.length;
+      const ptbItems = getSelectedItemsList().filter(i => i.isPtb);
+      const totalRowsCount = ptbItems.length + manifestManualLines.length;
+      if (cmPtbCount) cmPtbCount.textContent = `${ptbItems.length} PTB + ${manifestManualLines.length} Manual`;
 
       if (!cmPtbItemsPreview) return;
 
-      if (ptbItems.length === 0) {
-        cmPtbItemsPreview.innerHTML = `<div style="padding: 0.85rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; font-size: 0.84rem; color: var(--text-muted);">No PTB items are currently marked in your cart. Mark PTB items in Catalog &amp; Scan to populate rows 21+.</div>`;
-        return;
-      }
-
-      const tableRowsHtml = ptbItems.map((item, idx) => {
+      const ptbRowsHtml = ptbItems.map((item, idx) => {
         const rowNum = 21 + idx;
         const partNo = getItemPartNo(item) || "-";
         const untVal = getPtbItemUnt(item);
         const qtyVal = markedQuantities[item._uniqueKey] || 1;
         return `
           <tr>
-            <td style="font-weight: 700; color: var(--accent);">A${rowNum}: ${idx + 1}</td>
-            <td style="min-width: 180px;"><b>B${rowNum}:</b> ${item.description || '-'}</td>
-            <td><b>H${rowNum}:</b> ${partNo}</td>
+            <td style="font-weight: 700; color: var(--accent); white-space: nowrap;">A${rowNum}: ${idx + 1}</td>
+            <td style="min-width: 180px;"><b>B${rowNum}:</b> ${escapeHtml(item.description || '-')}</td>
+            <td><b>H${rowNum}:</b> ${escapeHtml(partNo)}</td>
             <td>
               <span style="font-size:0.72rem;color:var(--text-muted);display:block;">I${rowNum}</span>
-              <input type="text" class="cm-inline-input cm-unt-input" data-key="${item._uniqueKey}" value="${untVal.replace(/"/g, '&quot;')}" placeholder="UNT.">
+              <input type="text" class="cm-inline-input cm-unt-input" data-key="${item._uniqueKey}" value="${escapeHtml(untVal)}" placeholder="UNT.">
             </td>
             <td>
               <span style="font-size:0.72rem;color:var(--text-muted);display:block;">J${rowNum}</span>
               <input type="number" min="1" class="cm-inline-input cm-qty-input" data-key="${item._uniqueKey}" value="${qtyVal}">
             </td>
+            <td style="text-align: center;">
+              <button type="button" class="file-remove-small-btn cm-remove-ptb-btn" data-key="${item._uniqueKey}" title="Remove PTB item from cart">🗑️</button>
+            </td>
           </tr>
         `;
       }).join('');
+
+      const manualRowsHtml = manifestManualLines.map((line, mIdx) => {
+        const itemIndex = ptbItems.length + mIdx;
+        const rowNum = 21 + itemIndex;
+        return `
+          <tr style="background-color: rgba(56, 189, 248, 0.06);">
+            <td style="font-weight: 700; color: var(--warning); white-space: nowrap;">
+              A${rowNum}: ${itemIndex + 1}
+              <span style="display:block; font-size:0.68rem; color:var(--text-muted);">Empty / Note</span>
+            </td>
+            <td style="min-width: 185px;">
+              <span style="font-size:0.72rem;color:var(--text-muted);display:block;">B${rowNum} (Note / Desc)</span>
+              <input type="text" class="manifest-input cm-manual-field" data-id="${line.id}" data-field="description" value="${escapeHtml(line.description)}" placeholder="Write note or description..." style="padding: 0.35rem 0.5rem; font-size: 0.82rem;">
+            </td>
+            <td style="min-width: 115px;">
+              <span style="font-size:0.72rem;color:var(--text-muted);display:block;">H${rowNum} (Part no)</span>
+              <input type="text" class="manifest-input cm-manual-field" data-id="${line.id}" data-field="partNo" value="${escapeHtml(line.partNo)}" placeholder="Part no..." style="padding: 0.35rem 0.5rem; font-size: 0.82rem;">
+            </td>
+            <td>
+              <span style="font-size:0.72rem;color:var(--text-muted);display:block;">I${rowNum}</span>
+              <input type="text" class="cm-inline-input cm-manual-field" data-id="${line.id}" data-field="unt" value="${escapeHtml(line.unt)}" placeholder="Unit">
+            </td>
+            <td>
+              <span style="font-size:0.72rem;color:var(--text-muted);display:block;">J${rowNum}</span>
+              <input type="text" class="cm-inline-input cm-manual-field" data-id="${line.id}" data-field="qty" value="${escapeHtml(line.qty)}" placeholder="Qty">
+            </td>
+            <td style="text-align: center;">
+              <button type="button" class="file-remove-small-btn cm-delete-manual-btn" data-id="${line.id}" title="Delete line">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      if (totalRowsCount === 0) {
+        cmPtbItemsPreview.innerHTML = `<div style="padding: 0.85rem; background: var(--surface-subtle); border: 1px solid var(--border); border-radius: 10px; font-size: 0.84rem; color: var(--text-muted);">No items or lines yet. Mark PTB items in Catalog &amp; Scan or click <b>➕ Add Empty / Manual Line</b> above.</div>`;
+        return;
+      }
 
       cmPtbItemsPreview.innerHTML = `
         <div class="cm-table-wrap">
@@ -3324,13 +3422,14 @@
             <thead>
               <tr>
                 <th>Item No (A21+)</th>
-                <th>Description (B21+)</th>
+                <th>Description / Note (B21+)</th>
                 <th>Part no (H21+)</th>
                 <th>UNT. (I21+)</th>
-                <th>Cart Qty (J21+)</th>
+                <th>Qty (J21+)</th>
+                <th>Action</th>
               </tr>
             </thead>
-            <tbody>${tableRowsHtml}</tbody>
+            <tbody>${ptbRowsHtml}${manualRowsHtml}</tbody>
           </table>
         </div>
       `;
@@ -3354,6 +3453,37 @@
           }
         });
       });
+
+      cmPtbItemsPreview.querySelectorAll('.cm-remove-ptb-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const k = e.currentTarget.getAttribute('data-key');
+          setItemMarkAndQty(k, false, 1);
+          renderCmPtbPreview();
+        });
+      });
+
+      cmPtbItemsPreview.querySelectorAll('.cm-manual-field').forEach(inp => {
+        inp.addEventListener('input', (e) => {
+          const id = e.target.getAttribute('data-id');
+          const field = e.target.getAttribute('data-field');
+          const target = manifestManualLines.find(l => l.id === id);
+          if (target && field) {
+            target[field] = e.target.value;
+            saveManifestManualLinesToStorage();
+          }
+        });
+      });
+
+      cmPtbItemsPreview.querySelectorAll('.cm-delete-manual-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const id = e.currentTarget.getAttribute('data-id');
+          deleteManifestManualLine(id);
+        });
+      });
+    }
+
+    if (cmAddLineBtn) {
+      cmAddLineBtn.addEventListener('click', addManifestManualLine);
     }
 
     function arrayBufferToBase64(buffer) {
@@ -3615,129 +3745,207 @@ function setXmlCellValue(doc, sheetDataEl, cellRef, value) {
   }
 }
 
-async function handleDownloadManifestExcel() {
-  const selectedItemsList = getSelectedItemsList();
-  const ptbItems = selectedItemsList.filter(i => i.isPtb);
-
-  if (ptbItems.length === 0) {
-    alert("No PTB items are marked in your cart. Please mark PTB items first.");
-    return;
+async function buildPopulatedManifestBlob() {
+  const combinedRows = getCombinedManifestRows();
+  if (combinedRows.length === 0) {
+    alert("No PTB items or manual lines are present in the manifest. Please mark PTB items or add a line first.");
+    return null;
   }
 
   if (!manifestTemplateState || !manifestTemplateState.base64) {
     if (confirm("No Manifest Excel sheet is loaded yet. Select your .xlsx template now?")) {
       manifestFileInput.click();
     }
-    return;
+    return null;
   }
 
   if (!/\.xlsx$/i.test(manifestTemplateState.fileName || "")) {
     alert("To keep top photos (A1:J13), borders, and exact layout 100% unchanged, please save your Manifest template as .xlsx and load it here.");
-    return;
+    return null;
   }
 
+  saveManifestFieldsToStorage();
+  saveManifestManualLinesToStorage();
+
+  const rawBuf = base64ToArrayBuffer(manifestTemplateState.base64);
+  const entries = await readZipEntries(rawBuf);
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+
+  const sheetPaths = Array.from(entries.keys())
+    .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
+    .sort();
+
+  if (sheetPaths.length === 0) {
+    throw new Error("Could not find worksheet XML inside template.");
+  }
+
+  const targetSheetPath = sheetPaths[0];
+  const sheetEntry = entries.get(targetSheetPath);
+  const sheetXmlStr = decoder.decode(sheetEntry.data);
+
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(sheetXmlStr, "application/xml");
+  const sheetDataEl = doc.getElementsByTagName("sheetData")[0];
+  if (!sheetDataEl) {
+    throw new Error("Missing <sheetData> in worksheet XML.");
+  }
+
+  setXmlCellValue(doc, sheetDataEl, "F16", getFormattedCurrentDate());
+
+  const truckNo = (manifestFieldsState.truckNo || "").trim();
+  const contractor = (manifestFieldsState.contractor || "").trim();
+  const driverName = (manifestFieldsState.driverName || "").trim();
+  const destination = (manifestFieldsState.destination || "").trim();
+  const username = (manifestFieldsState.username || "").trim();
+
+  if (truckNo !== "") setXmlCellValue(doc, sheetDataEl, "A15", truckNo);
+  if (contractor !== "") setXmlCellValue(doc, sheetDataEl, "A16", contractor);
+  if (driverName !== "") setXmlCellValue(doc, sheetDataEl, "A17", driverName);
+  if (destination !== "") setXmlCellValue(doc, sheetDataEl, "F18", destination);
+  if (username !== "") setXmlCellValue(doc, sheetDataEl, "I51", username);
+
+  combinedRows.forEach((rowItem, idx) => {
+    const rowNum = 21 + idx;
+    const isTrulyEmptyManual = rowItem.isManual &&
+      !String(rowItem.description || "").trim() &&
+      !String(rowItem.partNo || "").trim() &&
+      !String(rowItem.unt || "").trim() &&
+      !String(rowItem.qty || "").trim();
+
+    if (isTrulyEmptyManual) {
+      setXmlCellValue(doc, sheetDataEl, `A${rowNum}`, "");
+      setXmlCellValue(doc, sheetDataEl, `B${rowNum}`, "");
+      setXmlCellValue(doc, sheetDataEl, `H${rowNum}`, "");
+      setXmlCellValue(doc, sheetDataEl, `I${rowNum}`, "");
+      setXmlCellValue(doc, sheetDataEl, `J${rowNum}`, "");
+      return;
+    }
+
+    setXmlCellValue(doc, sheetDataEl, `A${rowNum}`, idx + 1);
+    setXmlCellValue(doc, sheetDataEl, `B${rowNum}`, rowItem.description || "");
+    setXmlCellValue(doc, sheetDataEl, `H${rowNum}`, rowItem.partNo || "");
+    setXmlCellValue(doc, sheetDataEl, `I${rowNum}`, rowItem.unt || "");
+
+    const rawQtyStr = String(rowItem.qty ?? "").trim();
+    if (rawQtyStr === "") {
+      setXmlCellValue(doc, sheetDataEl, `J${rowNum}`, "");
+    } else {
+      const parsedNum = Number(rawQtyStr);
+      setXmlCellValue(doc, sheetDataEl, `J${rowNum}`, !Number.isNaN(parsedNum) ? parsedNum : rawQtyStr);
+    }
+  });
+
+  const serializer = new XMLSerializer();
+  const updatedXml = serializer.serializeToString(doc);
+  sheetEntry.data = encoder.encode(updatedXml);
+
+  // Prevent stale calcChain.xml repair prompt in Excel when patching worksheet XML
+  if (entries.has("xl/calcChain.xml")) {
+    entries.delete("xl/calcChain.xml");
+  }
+  const relsPath = "xl/_rels/workbook.xml.rels";
+  if (entries.has(relsPath)) {
+    const relsDoc = parser.parseFromString(decoder.decode(entries.get(relsPath).data), "application/xml");
+    const rels = Array.from(relsDoc.getElementsByTagName("Relationship"));
+    rels.forEach(rel => {
+      const target = String(rel.getAttribute("Target") || "");
+      const type = String(rel.getAttribute("Type") || "");
+      if (target.toLowerCase().includes("calcchain") || type.toLowerCase().includes("calcchain")) {
+        rel.parentNode.removeChild(rel);
+      }
+    });
+    entries.get(relsPath).data = encoder.encode(serializer.serializeToString(relsDoc));
+  }
+  const ctPath = "[Content_Types].xml";
+  if (entries.has(ctPath)) {
+    const ctDoc = parser.parseFromString(decoder.decode(entries.get(ctPath).data), "application/xml");
+    const overrides = Array.from(ctDoc.getElementsByTagName("Override"));
+    overrides.forEach(ov => {
+      const partName = String(ov.getAttribute("PartName") || "");
+      if (partName.toLowerCase().includes("calcchain")) {
+        ov.parentNode.removeChild(ov);
+      }
+    });
+    entries.get(ctPath).data = encoder.encode(serializer.serializeToString(ctDoc));
+  }
+
+  const blob = await writeZipBlob(entries);
+  const dateStr = getFormattedCurrentDate();
+  const fileName = `Manifest_CM_${dateStr}.xlsx`;
+  return { blob, fileName, totalRows: combinedRows.length };
+}
+
+async function handleDownloadManifestExcel() {
   const originalText = downloadManifestExcelBtn.innerHTML;
   downloadManifestExcelBtn.innerHTML = "⏳ Generating Manifest...";
   downloadManifestExcelBtn.disabled = true;
 
   try {
-    const rawBuf = base64ToArrayBuffer(manifestTemplateState.base64);
-    const entries = await readZipEntries(rawBuf);
-    const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
+    const result = await buildPopulatedManifestBlob();
+    if (!result) return;
 
-    const sheetPaths = Array.from(entries.keys())
-      .filter(k => /^xl\/worksheets\/sheet\d+\.xml$/i.test(k))
-      .sort();
-
-    if (sheetPaths.length === 0) {
-      throw new Error("Could not find worksheet XML inside template.");
-    }
-
-    const targetSheetPath = sheetPaths[0];
-    const sheetEntry = entries.get(targetSheetPath);
-    const sheetXmlStr = decoder.decode(sheetEntry.data);
-
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(sheetXmlStr, "application/xml");
-    const sheetDataEl = doc.getElementsByTagName("sheetData")[0];
-    if (!sheetDataEl) {
-      throw new Error("Missing <sheetData> in worksheet XML.");
-    }
-
-    setXmlCellValue(doc, sheetDataEl, "F16", getFormattedCurrentDate());
-
-    const truckNo = (manifestFieldsState.truckNo || "").trim();
-    const contractor = (manifestFieldsState.contractor || "").trim();
-    const driverName = (manifestFieldsState.driverName || "").trim();
-    const destination = (manifestFieldsState.destination || "").trim();
-    const username = (manifestFieldsState.username || "").trim();
-
-    if (truckNo !== "") setXmlCellValue(doc, sheetDataEl, "A15", truckNo);
-    if (contractor !== "") setXmlCellValue(doc, sheetDataEl, "A16", contractor);
-    if (driverName !== "") setXmlCellValue(doc, sheetDataEl, "A17", driverName);
-    if (destination !== "") setXmlCellValue(doc, sheetDataEl, "F18", destination);
-    if (username !== "") setXmlCellValue(doc, sheetDataEl, "I51", username);
-
-    ptbItems.forEach((item, idx) => {
-      const rowNum = 21 + idx;
-      const cartQty = Number(markedQuantities[item._uniqueKey] || 1);
-      setXmlCellValue(doc, sheetDataEl, `A${rowNum}`, idx + 1);
-      setXmlCellValue(doc, sheetDataEl, `B${rowNum}`, item.description || "");
-      setXmlCellValue(doc, sheetDataEl, `H${rowNum}`, getItemPartNo(item) || "");
-      setXmlCellValue(doc, sheetDataEl, `I${rowNum}`, getPtbItemUnt(item) || "");
-      setXmlCellValue(doc, sheetDataEl, `J${rowNum}`, Number.isNaN(cartQty) ? 1 : cartQty);
-    });
-
-    const serializer = new XMLSerializer();
-    const updatedXml = serializer.serializeToString(doc);
-    sheetEntry.data = encoder.encode(updatedXml);
-
-    // Prevent stale calcChain.xml repair prompt in Excel when patching worksheet XML
-    if (entries.has("xl/calcChain.xml")) {
-      entries.delete("xl/calcChain.xml");
-    }
-    const relsPath = "xl/_rels/workbook.xml.rels";
-    if (entries.has(relsPath)) {
-      const relsDoc = parser.parseFromString(decoder.decode(entries.get(relsPath).data), "application/xml");
-      const rels = Array.from(relsDoc.getElementsByTagName("Relationship"));
-      rels.forEach(rel => {
-        const target = String(rel.getAttribute("Target") || "");
-        const type = String(rel.getAttribute("Type") || "");
-        if (target.toLowerCase().includes("calcchain") || type.toLowerCase().includes("calcchain")) {
-          rel.parentNode.removeChild(rel);
-        }
-      });
-      entries.get(relsPath).data = encoder.encode(serializer.serializeToString(relsDoc));
-    }
-    const ctPath = "[Content_Types].xml";
-    if (entries.has(ctPath)) {
-      const ctDoc = parser.parseFromString(decoder.decode(entries.get(ctPath).data), "application/xml");
-      const overrides = Array.from(ctDoc.getElementsByTagName("Override"));
-      overrides.forEach(ov => {
-        const partName = String(ov.getAttribute("PartName") || "");
-        if (partName.toLowerCase().includes("calcchain")) {
-          ov.parentNode.removeChild(ov);
-        }
-      });
-      entries.get(ctPath).data = encoder.encode(serializer.serializeToString(ctDoc));
-    }
-
-    const blob = await writeZipBlob(entries);
-    const dateStr = getFormattedCurrentDate();
-    const fileName = `Manifest_CM_${dateStr}.xlsx`;
+    const { blob, fileName, totalRows } = result;
     const link = document.createElement("a");
     link.href = URL.createObjectURL(blob);
     link.download = fileName;
     link.click();
     URL.revokeObjectURL(link.href);
 
-    showStatusBanner(`Downloaded <strong>${fileName}</strong> with exact template layout, photos (A1:J13), borders, date in <strong>F16</strong>, and <strong>${ptbItems.length}</strong> PTB row(s).`);
+    showStatusBanner(`Downloaded <strong>${fileName}</strong> with exact template layout, photos (A1:J13), borders, date in <strong>F16</strong>, and <strong>${totalRows}</strong> row(s).`);
   } catch (err) {
     alert("Failed to update Manifest Excel file: " + err.message);
   } finally {
     downloadManifestExcelBtn.innerHTML = originalText;
     downloadManifestExcelBtn.disabled = false;
+  }
+}
+
+async function handleShareManifestWhatsApp() {
+  if (!whatsappManifestBtn) return;
+  const originalText = whatsappManifestBtn.innerHTML;
+  whatsappManifestBtn.innerHTML = "⏳ Preparing Share...";
+  whatsappManifestBtn.disabled = true;
+
+  try {
+    const result = await buildPopulatedManifestBlob();
+    if (!result) return;
+
+    const { blob, fileName } = result;
+    const file = new File(
+      [blob],
+      fileName,
+      { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
+    );
+
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          title: "Manifest Excel Sheet",
+          text: `Manifest Excel Sheet (${fileName})`,
+          files: [file]
+        });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+
+    // Fallback when direct file sharing is unsupported on desktop browsers
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = fileName;
+    link.click();
+    URL.revokeObjectURL(link.href);
+
+    alert("Direct file sharing is not supported on this browser/device. The Manifest Excel (.xlsx) file has been downloaded so you can attach it in WhatsApp.");
+    const summaryText = `Manifest Excel Sheet: *${fileName}* (Date: ${getFormattedCurrentDate()})`;
+    window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(summaryText)}`, "_blank");
+  } catch (err) {
+    alert("Failed to share Manifest Excel file: " + err.message);
+  } finally {
+    whatsappManifestBtn.innerHTML = originalText;
+    whatsappManifestBtn.disabled = false;
   }
 }
 
@@ -4125,15 +4333,21 @@ async function handleDownloadManifestExcel() {
       if (!gridData.cells.has("8:19")) gridData.cells.set("8:19", "UNT.");
       if (!gridData.cells.has("9:19")) gridData.cells.set("9:19", "Qty");
 
-      ptbItems.forEach((item, idx) => {
+      const combinedRowsForPreview = getCombinedManifestRows();
+      combinedRowsForPreview.forEach((rowItem, idx) => {
         const rowNum = 21 + idx;
         if (rowNum > gridData.maxRow) gridData.maxRow = rowNum;
-        const cartQty = Number(markedQuantities[item._uniqueKey] || 1);
+        const isEmptyManual = rowItem.isManual &&
+          !String(rowItem.description || "").trim() &&
+          !String(rowItem.partNo || "").trim() &&
+          !String(rowItem.unt || "").trim() &&
+          !String(rowItem.qty || "").trim();
+        if (isEmptyManual) return;
         gridData.cells.set(`0:${rowNum - 1}`, String(idx + 1));
-        gridData.cells.set(`1:${rowNum - 1}`, String(item.description || ""));
-        gridData.cells.set(`7:${rowNum - 1}`, String(getItemPartNo(item) || ""));
-        gridData.cells.set(`8:${rowNum - 1}`, String(getPtbItemUnt(item) || ""));
-        gridData.cells.set(`9:${rowNum - 1}`, String(Number.isNaN(cartQty) ? 1 : cartQty));
+        gridData.cells.set(`1:${rowNum - 1}`, String(rowItem.description || ""));
+        gridData.cells.set(`7:${rowNum - 1}`, String(rowItem.partNo || ""));
+        gridData.cells.set(`8:${rowNum - 1}`, String(rowItem.unt || ""));
+        gridData.cells.set(`9:${rowNum - 1}`, String(rowItem.qty ?? ""));
       });
 
       const coveredByMerge = new Set();
@@ -4178,6 +4392,9 @@ async function handleDownloadManifestExcel() {
     }
 
     downloadManifestExcelBtn.addEventListener('click', handleDownloadManifestExcel);
+    if (whatsappManifestBtn) {
+      whatsappManifestBtn.addEventListener('click', handleShareManifestWhatsApp);
+    }
 
     if (viewPrintManifestBtn) {
       viewPrintManifestBtn.addEventListener('click', () => {
@@ -4601,6 +4818,16 @@ async function handleDownloadManifestExcel() {
       if (savedUntOverrides) {
         try {
           markedUntOverrides = JSON.parse(savedUntOverrides) || {};
+        } catch (e) {}
+      }
+
+      const savedManualLines = localStorage.getItem('inventory_manifest_manual_lines');
+      if (savedManualLines) {
+        try {
+          const parsedLines = JSON.parse(savedManualLines);
+          if (Array.isArray(parsedLines)) {
+            manifestManualLines = parsedLines;
+          }
         } catch (e) {}
       }
 
