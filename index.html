@@ -4626,7 +4626,7 @@ async function handleShareManifestWhatsApp() {
         'sn', 's.n', 'ea', 'jt', 'unt', 'status', 'vendor'
       ];
 
-      for (let r = 0; r < Math.min(matrix.length, 10); r++) {
+      for (let r = 0; r < Math.min(matrix.length, 12); r++) {
         const rowCells = (matrix[r] || []).map(c => normalizeHeaderKey(c));
         const matchCount = rowCells.filter(c => c && headerKeywords.some(kw => c.includes(kw))).length;
         if (matchCount >= 2) {
@@ -4635,9 +4635,44 @@ async function handleShareManifestWhatsApp() {
         }
       }
 
-      const rawHeaders = matrix[headerRowIndex] || [];
+      // Check if the row right below headerRowIndex is a sub-header row (e.g. "Physical Qty." above "Ea./Jt.")
+      let dataStartRowIndex = headerRowIndex + 1;
+      const primaryHeaderRow = matrix[headerRowIndex] || [];
+      const nextRow = matrix[headerRowIndex + 1] || [];
+      const nextRowNorm = nextRow.map(c => normalizeHeaderKey(c));
+      const subHeaderHints = ['ea', 'jt', 'ea/jt', 'ea.jt', 'ea./jt.', 'pcs', 'sap', 'physical', 'qty', 'total', 'unit', 'unt'];
+      const hasSubHeader = nextRowNorm.some((cell, idx) => {
+        if (!cell) return false;
+        const above = normalizeHeaderKey(primaryHeaderRow[idx]);
+        return (!above && subHeaderHints.some(h => cell.includes(h))) ||
+               (above.includes('qty') && subHeaderHints.some(h => cell.includes(h)));
+      });
+
+      const maxCols = Math.max(primaryHeaderRow.length, hasSubHeader ? nextRow.length : 0);
+      const mergedRawHeaders = [];
+      let lastGroupHeader = '';
+      for (let c = 0; c < maxCols; c++) {
+        const topVal = String(primaryHeaderRow[c] || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (topVal) lastGroupHeader = topVal;
+        if (hasSubHeader) {
+          const subVal = String(nextRow[c] || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (topVal && subVal && normalizeHeaderKey(topVal) !== normalizeHeaderKey(subVal)) {
+            mergedRawHeaders.push(`${topVal} ${subVal}`);
+          } else if (!topVal && subVal && lastGroupHeader && normalizeLooseKey(lastGroupHeader).includes('qty')) {
+            mergedRawHeaders.push(`${lastGroupHeader} ${subVal}`);
+          } else {
+            mergedRawHeaders.push(topVal || subVal);
+          }
+        } else {
+          mergedRawHeaders.push(topVal);
+        }
+      }
+      if (hasSubHeader) {
+        dataStartRowIndex = headerRowIndex + 2;
+      }
+
       const seenHeaders = {};
-      const cleanHeaders = rawHeaders.map((h, idx) => {
+      const cleanHeaders = mergedRawHeaders.map((h, idx) => {
         let base = String(h || '').replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
         if (!base) base = `__EMPTY_${idx}`;
         if (seenHeaders[base] !== undefined) {
@@ -4649,7 +4684,7 @@ async function handleShareManifestWhatsApp() {
       });
 
       const rows = [];
-      for (let r = headerRowIndex + 1; r < matrix.length; r++) {
+      for (let r = dataStartRowIndex; r < matrix.length; r++) {
         const vals = matrix[r] || [];
         const obj = {};
         let hasAnyValue = false;
@@ -4663,7 +4698,7 @@ async function handleShareManifestWhatsApp() {
         }
       }
 
-      return { rows, headerRowIndex };
+      return { rows, headerRowIndex, cleanHeaders };
     }
 
     function parseWorkbookBuffer(arrayBuffer, fileName) {
@@ -5036,14 +5071,19 @@ async function handleShareManifestWhatsApp() {
           .filter(Boolean)
           .join("\n");
       }
+      if (typeof cell.c === "string" && cell.c.trim()) {
+        return cell.c.trim();
+      }
       return "";
     }
 
     function getAllQtyComments(worksheet, headerExcelRow, targetExcelRow) {
-      if (!worksheet) return "";
+      if (!worksheet) return { commentText: "", eaJtNote: "", colNotes: {} };
       const qtyComments = [];
       const otherRowComments = [];
       const headerByCol = {};
+      const colNotes = {};
+      let eaJtNote = "";
 
       for (const cellRef in worksheet) {
         if (cellRef[0] === '!') continue;
@@ -5052,11 +5092,16 @@ async function handleShareManifestWhatsApp() {
         const colLetter = match[1].toUpperCase();
         const rowNum = parseInt(match[2], 10);
 
-        if (rowNum === headerExcelRow) {
+        if (rowNum === headerExcelRow || rowNum === headerExcelRow + 1) {
           const cellObj = worksheet[cellRef];
-          headerByCol[colLetter] = String((cellObj && (cellObj.w ?? cellObj.v)) || '')
+          const partTxt = String((cellObj && (cellObj.w ?? cellObj.v)) || '')
             .replace(/[\r\n\t]+/g, ' ')
             .trim();
+          if (partTxt) {
+            headerByCol[colLetter] = headerByCol[colLetter]
+              ? `${headerByCol[colLetter]} ${partTxt}`
+              : partTxt;
+          }
         }
       }
 
@@ -5072,7 +5117,11 @@ async function handleShareManifestWhatsApp() {
           if (noteText) {
             const colLabel = headerByCol[colLetter] || colLetter;
             const looseCol = normalizeLooseKey(colLabel);
+            colNotes[colLabel] = noteText;
             const formatted = `• [${colLabel} (${cellRef})]:\n${noteText}`;
+            if (looseCol.includes('ea') || looseCol.includes('jt')) {
+              eaJtNote = eaJtNote ? `${eaJtNote}\n${noteText}` : noteText;
+            }
             if (
               looseCol.includes('qty') ||
               looseCol.includes('quantity') ||
@@ -5089,7 +5138,11 @@ async function handleShareManifestWhatsApp() {
       }
 
       const combined = qtyComments.length > 0 ? qtyComments : otherRowComments;
-      return combined.join("\n\n");
+      return {
+        commentText: combined.join("\n\n"),
+        eaJtNote,
+        colNotes
+      };
     }
 
     function processExcelFiles(files) {
@@ -5267,26 +5320,59 @@ async function handleShareManifestWhatsApp() {
         'physical qty. ea./jt.',
         'physical qty. ea.\\jt.',
         'physical qty. ea.jt.',
+        'physical qty ea.jt.',
         'physical qty ea jt',
+        'phyical qty. ea./jt.',
+        'phyical qty. ea.jt.',
+        'phy. qty. ea./jt.',
+        'phy. qty. ea.jt.',
+        'phy qty ea jt',
         'qty by ea',
         'physical qty ea',
         'ea/jt',
+        'ea.jt',
+        'ea.jt.',
         'quantity jt/ea',
         'quantity jt\\ea'
       ]);
 
-      if (!physicalQtyEaJtVal) {
-        const eaJtKey = Object.keys(row).find(rk => {
-          const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
-          return loose.includes('ea') && loose.includes('jt');
-        });
-        if (eaJtKey !== undefined && row[eaJtKey] !== undefined) {
-          physicalQtyEaJtVal = String(row[eaJtKey]).trim();
+      const rowKeys = Object.keys(row);
+      const eaJtIdx = rowKeys.findIndex(rk => {
+        const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
+        return (loose.includes('ea') && loose.includes('jt')) || loose === 'eajt';
+      });
+
+      if (!physicalQtyEaJtVal && eaJtIdx !== -1 && row[rowKeys[eaJtIdx]] !== undefined) {
+        physicalQtyEaJtVal = String(row[rowKeys[eaJtIdx]]).trim();
+      }
+
+      // Also check if there is an adjacent or explicit Notes/Remarks column for Physical Qty. Ea.Jt.
+      let inlineEaJtNote = getVal([
+        'physical qty. ea.jt. note',
+        'physical qty. ea.jt. notes',
+        'ea.jt. note',
+        'ea.jt. notes',
+        'qty note',
+        'qty notes',
+        'note',
+        'notes',
+        'remarks',
+        'remark',
+        'comment',
+        'comments'
+      ]);
+      if (!inlineEaJtNote && eaJtIdx !== -1 && eaJtIdx + 1 < rowKeys.length) {
+        const nextKeyClean = rowKeys[eaJtIdx + 1].replace(/_\d+$/, '');
+        const nextLoose = normalizeLooseKey(nextKeyClean);
+        if (nextKeyClean.startsWith('__EMPTY') || nextLoose.includes('note') || nextLoose.includes('remark') || nextLoose.includes('comment')) {
+          const adjVal = String(row[rowKeys[eaJtIdx + 1]] || '').trim();
+          if (adjVal) inlineEaJtNote = adjVal;
         }
       }
 
       const uniqueKey = `${sourceTabName}_${index}_${getVal(['sap code', 'material']) || partNoVal || snVal || index}`;
-      const qtyComments = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
+      const commentInfo = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
+      const combinedEaJtNote = [commentInfo.eaJtNote, inlineEaJtNote].filter(Boolean).join('\n');
 
       return {
         _uniqueKey: uniqueKey,
@@ -5312,8 +5398,9 @@ async function handleShareManifestWhatsApp() {
         sapQty: getVal(['sap qty', 'sap quantity', 'sap_qty', 'system qty']),
         physicalQty: getVal(['physical qty', 'phyical qty', 'physical quantity', 'phy_qty']),
         physicalQtyEaJt: physicalQtyEaJtVal,
+        physicalQtyEaJtNote: combinedEaJtNote,
         allQtyCols: extractQtyColumns(row),
-        comment: qtyComments
+        comment: commentInfo.commentText
       };
     }
 
@@ -5341,8 +5428,30 @@ async function handleShareManifestWhatsApp() {
         }
       }
 
+      let physicalQtyEaJtVal = getVal([
+        'physical qty. ea./jt.',
+        'physical qty. ea.\\jt.',
+        'physical qty. ea.jt.',
+        'physical qty ea.jt.',
+        'physical qty ea jt',
+        'ea/jt',
+        'ea.jt',
+        'ea.jt.'
+      ]);
+      if (!physicalQtyEaJtVal) {
+        const eaJtKey = Object.keys(row).find(rk => {
+          const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
+          return (loose.includes('ea') && loose.includes('jt')) || loose === 'eajt';
+        });
+        if (eaJtKey !== undefined && row[eaJtKey] !== undefined) {
+          physicalQtyEaJtVal = String(row[eaJtKey]).trim();
+        }
+      }
+
+      const inlineNote = getVal(['note', 'notes', 'remarks', 'remark', 'comment', 'comments']);
       const uniqueKey = `${sourceTabName}_${index}_${getVal(['sap. code', 'sap code']) || partNoVal || snVal || index}`;
-      const qtyComments = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
+      const commentInfo = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
+      const combinedEaJtNote = [commentInfo.eaJtNote, inlineNote].filter(Boolean).join('\n');
 
       return {
         _uniqueKey: uniqueKey,
@@ -5359,8 +5468,10 @@ async function handleShareManifestWhatsApp() {
         partNo: partNoVal,
         um: getVal(['unt.', 'unt', 'uom', 'unit']),
         quantity: quantityVal,
+        physicalQtyEaJt: physicalQtyEaJtVal,
+        physicalQtyEaJtNote: combinedEaJtNote,
         allQtyCols: extractQtyColumns(row),
-        comment: qtyComments,
+        comment: commentInfo.commentText,
         location: getVal(['location', 'bin', 'loc'])
       };
     }
@@ -5503,6 +5614,12 @@ async function handleShareManifestWhatsApp() {
       let subInfo = '';
       let infoFieldsHtml = '';
 
+      const eaJtDisplayVal = (item.physicalQtyEaJt !== undefined && item.physicalQtyEaJt !== null && String(item.physicalQtyEaJt).trim() !== '')
+        ? escapeHtml(String(item.physicalQtyEaJt).trim())
+        : (item.physicalQty !== undefined && item.physicalQty !== null && String(item.physicalQty).trim() !== '' ? escapeHtml(String(item.physicalQty).trim()) : '-');
+      // Notes are hidden on the outside card and shown only when opening the card modal
+      const eaJtNoteHtml = '';
+
       if (item.isPtb) {
         subInfo = `
           <div class="part-no-badge">Part no: ${resolvedPartNo || '-'}</div>
@@ -5515,7 +5632,9 @@ async function handleShareManifestWhatsApp() {
           <span>Matl Group: <b>${item.matlGroup || '-'}</b></span>
           <span>UNT: <b>${item.um || '-'}</b></span>
           <span>Quantity: <b>${item.quantity || '0'}</b></span>
+          ${item.physicalQtyEaJt ? `<span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>` : ''}
           <span style="grid-column: 1/-1;">Location: <b>${item.location || '-'}</b></span>
+          ${eaJtNoteHtml}
         `;
       } else if (item.isWriteOff) {
         subInfo = `<div class="sub-title" style="font-size: 0.85rem; margin-top: 0.2rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'} &bull; Title: ${item.title || '-'}</div>`;
@@ -5527,6 +5646,8 @@ async function handleShareManifestWhatsApp() {
           <span>UoM: <b>${item.um || '-'}</b></span>
           <span>Bin: <b>${item.bin || '-'}</b></span>
           <span>Phy Qty: <b>${item.physicalQty || '0'}</b></span>
+          <span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          ${eaJtNoteHtml}
         `;
       } else if (item.isOutOfSap) {
         subInfo = `
@@ -5537,7 +5658,8 @@ async function handleShareManifestWhatsApp() {
           <span>Part no: <b>${resolvedPartNo || '-'}</b></span>
           <span>Concession: <b>${item.concession || '-'}</b></span>
           <span>Bin Location: <b>${item.bin || '-'}</b></span>
-          <span>Physical Qty Ea.Jt: <b>${item.physicalQtyEaJt || '0'}</b></span>
+          <span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          ${eaJtNoteHtml}
         `;
       } else {
         const hasVar = isSapVarianceItem(item);
@@ -5554,6 +5676,8 @@ async function handleShareManifestWhatsApp() {
           <span>UM: <b>${item.um || '-'}</b></span>
           <span>SAP Qty: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.sapQty || '0'}</b></span>
           <span>Physical QTY: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.physicalQty || '0'}</b></span>
+          <span style="grid-column: 1/-1;">Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          ${eaJtNoteHtml}
         `;
       }
 
@@ -5782,8 +5906,11 @@ async function handleShareManifestWhatsApp() {
         modalGrid.appendChild(box);
       });
 
-      if (item.comment && item.comment.trim() !== '') {
-        modalCommentVal.textContent = item.comment;
+      const fullModalNote = [item.comment, item.physicalQtyEaJtNote]
+        .filter((v, idx, arr) => v && v.trim() !== '' && arr.indexOf(v) === idx)
+        .join('\n\n');
+      if (fullModalNote !== '') {
+        modalCommentVal.textContent = fullModalNote;
         modalCommentSection.style.display = 'block';
       } else {
         modalCommentSection.style.display = 'none';
