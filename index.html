@@ -5896,13 +5896,23 @@ async function handleShareManifestWhatsApp() {
     }
 
     function getSelectedItemsList() {
-      let selectedItemsList = [];
+      const itemsByKey = new Map();
       Object.values(loadedDataMap).forEach(tabItems => {
-        tabItems.forEach(item => {
-          if (selectedItemIds.has(item._uniqueKey)) {
-            selectedItemsList.push(item);
-          }
-        });
+        if (Array.isArray(tabItems)) {
+          tabItems.forEach(item => {
+            if (selectedItemIds.has(item._uniqueKey) && !itemsByKey.has(item._uniqueKey)) {
+              itemsByKey.set(item._uniqueKey, item);
+            }
+          });
+        }
+      });
+
+      const selectedItemsList = [];
+      selectedItemIds.forEach(key => {
+        const matchedItem = itemsByKey.get(key);
+        if (matchedItem) {
+          selectedItemsList.push(matchedItem);
+        }
       });
       return selectedItemsList;
     }
