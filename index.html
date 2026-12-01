@@ -896,6 +896,47 @@
       transform: none;
     }
 
+    .excel-drop-zone {
+      width: 100%;
+      max-width: 440px;
+      border: 2px dashed var(--accent);
+      background-color: var(--surface-subtle);
+      border-radius: 14px;
+      padding: 1.5rem 1.25rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+    }
+
+    .excel-drop-zone:hover,
+    .excel-drop-zone.drag-over {
+      background-color: rgba(56, 189, 248, 0.14);
+      border-color: var(--success);
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.22);
+    }
+
+    .excel-drop-zone-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    .excel-drop-zone-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .excel-drop-zone-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
     #excelFileInput, #manifestFileInput {
       display: none;
     }
@@ -1033,6 +1074,53 @@
 
     .search-mode:hover {
       background-color: var(--badge-bg);
+    }
+
+    .hide-nil-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.2rem 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .hide-nil-toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-main);
+      padding: 0.25rem 0.55rem;
+      border-radius: 9999px;
+      background-color: var(--card-bg);
+      border: 1px solid var(--border);
+      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .hide-nil-toggle-label:hover {
+      border-color: var(--accent);
+    }
+
+    .hide-nil-toggle-label.is-active {
+      border-color: var(--accent);
+      background-color: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+
+    .hide-nil-checkbox {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .hide-nil-hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
     }
 
     .bulk-filter-bar {
@@ -2761,14 +2849,23 @@
       </div>
 
       <div class="search-container" id="catalogSearchBar">
-        <input type="text" id="searchInput" class="search-input" placeholder="Search (e.g. csg , 523 , 3/8 or part no, SAP, description)...">
+        <input type="text" id="searchInput" class="search-input" placeholder="Search (e.g. csg , 523 , 3/8 or part no, SAP, description, notes)...">
         <select id="searchMode" class="search-mode">
           <option value="auto">⚡ Smart Auto</option>
           <option value="variance">⚠️ SAP Variants</option>
           <option value="sn"># Part no / SN</option>
           <option value="sap"># SAP Code</option>
           <option value="desc">📄 Description</option>
+          <option value="notes">📝 Notes / Comments</option>
         </select>
+      </div>
+
+      <div class="hide-nil-row" id="hideNilRow">
+        <label class="hide-nil-toggle-label" id="hideNilToggleLabel" for="hideNilQtyCheckbox">
+          <input type="checkbox" id="hideNilQtyCheckbox" class="hide-nil-checkbox">
+          <span>🚫 Hide Nil Quantity</span>
+        </label>
+        <span class="hide-nil-hint">Hides items only when all quantity columns are nil / 0</span>
       </div>
 
       <div class="bulk-filter-bar" id="bulkFilterBar" style="display: none;">
@@ -2833,10 +2930,16 @@
 
     <div class="action-panel" id="settingsImportPanel">
       <h3>Excel File Management</h3>
-      <p style="font-size: 0.85rem; color: var(--text-muted);">Load new PTB ("stock file") or IEOC inventory workbooks from phone storage or WhatsApp Documents.</p>
+      <p style="font-size: 0.85rem; color: var(--text-muted);">Drag &amp; drop or select your <b>IEOC</b> and <b>PTB / Petrobel</b> inventory Excel workbooks (.xlsx / .xls).</p>
+
+      <div id="excelDropZone" class="excel-drop-zone" role="button" tabindex="0" aria-label="Drag and drop Excel files here or click to browse">
+        <div class="excel-drop-zone-icon">📥</div>
+        <div class="excel-drop-zone-title">Drag &amp; Drop Excel File(s) Here</div>
+        <div class="excel-drop-zone-sub">or click to browse (.xlsx, .xls) — supports IEOC &amp; PTB / Petrobel files</div>
+      </div>
 
       <label for="excelFileInput" class="custom-file-upload">
-        📊 Load Excel File(s) (.xlsx)
+        📊 Browse &amp; Load Excel File(s) (.xlsx)
       </label>
       <input type="file" id="excelFileInput" accept=".xlsx, .xls, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, application/vnd.ms-excel" multiple>
 
@@ -3306,6 +3409,8 @@
     const unmarkAllBtn = document.getElementById('unmarkAllBtn');
     const searchInput = document.getElementById('searchInput');
     const searchMode = document.getElementById('searchMode');
+    const hideNilQtyCheckbox = document.getElementById('hideNilQtyCheckbox');
+    const hideNilToggleLabel = document.getElementById('hideNilToggleLabel');
     const bulkFilterBar = document.getElementById('bulkFilterBar');
     const filteredCountLabel = document.getElementById('filteredCountLabel');
     const markFilteredBtn = document.getElementById('markFilteredBtn');
@@ -4813,7 +4918,8 @@ async function handleShareManifestWhatsApp() {
 
     function parseWorkbookBuffer(arrayBuffer, fileName) {
       const fileNameLower = (fileName || 'Imported_Sheet.xlsx').toLowerCase();
-      const isPtb = fileNameLower.includes('ptb');
+      const isPtb = fileNameLower.includes('ptb') || fileNameLower.includes('petrobel');
+      const isIeoc = fileNameLower.includes('ieoc');
       const data = new Uint8Array(arrayBuffer);
       const workbook = XLSX.read(data, { type: 'array', cellComments: true });
       let importedSheetsCount = 0;
@@ -4821,21 +4927,23 @@ async function handleShareManifestWhatsApp() {
       workbook.SheetNames.forEach(sheetName => {
         const cleanSheetName = sheetName.trim().toLowerCase();
         
-        if (isPtb) {
-          if (cleanSheetName === 'stock file' || cleanSheetName.includes('stock')) {
-            const worksheet = workbook.Sheets[sheetName];
-            const { rows, headerRowIndex } = sheetToCleanRows(worksheet);
-            const tabKey = `PTB - ${sheetName} (${fileName})`;
+        if (isPtb && !isIeoc) {
+          const normalizedSheetName = cleanSheetName.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (normalizedSheetName !== 'petrobel stock') return;
 
-            const parsedItems = rows.map(({ row, excelRowNumber }, idx) =>
-              normalizePtbRow(row, worksheet, tabKey, sheetName, fileName, idx, headerRowIndex + 1, excelRowNumber)
-            );
-            const validItems = parsedItems.filter(item => item.sapCode || item.partNo || item.description || item.sn);
+          const worksheet = workbook.Sheets[sheetName];
+          const { rows, headerRowIndex } = sheetToCleanRows(worksheet);
+          if (!rows || rows.length === 0) return;
+          const tabKey = `PTB - ${sheetName} (${fileName})`;
 
-            if (validItems.length > 0) {
-              loadedDataMap[tabKey] = validItems;
-              importedSheetsCount++;
-            }
+          const parsedItems = rows.map(({ row, excelRowNumber }, idx) =>
+            normalizePtbRow(row, worksheet, tabKey, sheetName, fileName, idx, headerRowIndex + 1, excelRowNumber)
+          );
+          const validItems = parsedItems.filter(item => item.sapCode || item.partNo || item.description || item.bin);
+
+          if (validItems.length > 0) {
+            loadedDataMap[tabKey] = validItems;
+            importedSheetsCount++;
           }
         } else {
           if (IEOC_TABS.some(t => cleanSheetName.includes(t))) {
@@ -4850,7 +4958,7 @@ async function handleShareManifestWhatsApp() {
             const parsedItems = rows.map(({ row, excelRowNumber }, idx) =>
               normalizeIeocRow(row, worksheet, tabKey, isSapStock, isWriteOff, isOutOfSap, sheetName, fileName, idx, headerRowIndex + 1, excelRowNumber)
             );
-            const validItems = parsedItems.filter(item => item.sapCode || item.partNo || item.description || item.itemNo || item.material || item.title || item.sn);
+            const validItems = parsedItems.filter(item => item.sapCode || item.partNo || item.description || item.itemNo || item.material || item.title || item.bin);
 
             if (validItems.length > 0) {
               loadedDataMap[tabKey] = validItems;
@@ -4880,7 +4988,7 @@ async function handleShareManifestWhatsApp() {
           switchTab(1);
           showStatusBanner(`Added <strong>${guessedName}</strong>. Total records: ${getTotalItemsCount()}`);
         } else {
-          alert(`Opened "${guessedName}", but no matching IEOC ("SAP Stock", "Write Off", "IEOC Out of SAP") or PTB ("Stock File") tabs were found.`);
+          alert(`Opened "${guessedName}", but no matching IEOC ("SAP Stock", "Write Off", "IEOC Out of SAP") or Petrobel ("Petrobel stock") tabs were found.`);
         }
       } catch (err) {
         console.warn("Incoming URI load failed:", err);
@@ -5291,6 +5399,47 @@ async function handleShareManifestWhatsApp() {
       fileInput.value = '';
     });
 
+    const excelDropZone = document.getElementById('excelDropZone');
+    if (excelDropZone) {
+      excelDropZone.addEventListener('click', () => fileInput.click());
+      excelDropZone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInput.click();
+        }
+      });
+
+      ['dragenter', 'dragover'].forEach(evtName => {
+        excelDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          excelDropZone.classList.add('drag-over');
+        });
+      });
+
+      ['dragleave', 'dragend'].forEach(evtName => {
+        excelDropZone.addEventListener(evtName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!excelDropZone.contains(e.relatedTarget)) {
+            excelDropZone.classList.remove('drag-over');
+          }
+        });
+      });
+
+      excelDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        excelDropZone.classList.remove('drag-over');
+        const droppedFiles = Array.from(e.dataTransfer?.files || []).filter(f => /\.(xlsx|xls)$/i.test(f.name));
+        if (droppedFiles.length === 0) {
+          alert("Please drop valid Excel files (.xlsx or .xls).");
+          return;
+        }
+        processExcelFiles(droppedFiles);
+      });
+    }
+
     fetchWhatsappFolderBtn.addEventListener('click', async () => {
       if ('showDirectoryPicker' in window) {
         try {
@@ -5443,7 +5592,11 @@ async function handleShareManifestWhatsApp() {
         'ea.jt',
         'ea.jt.',
         'quantity jt/ea',
-        'quantity jt\\ea'
+        'quantity jt\\ea',
+        'quantity ea/jt',
+        'quantity ea\\jt',
+        'quantity ea.jt',
+        'quantity ea jt'
       ]);
 
       const rowKeys = Object.keys(row);
@@ -5524,21 +5677,20 @@ async function handleShareManifestWhatsApp() {
         return "";
       };
 
-      const snVal = getFirstColumnVal(row) || getVal(['sn', 's.n.', 'serial no', 'serial number']) || String(index + 1);
+      const snVal = getVal(['sn', 's.n.', 'serial no', 'serial number']) || getFirstColumnVal(row) || String(index + 1);
+      const sapCodeVal = getVal(['sap code', 'sap. code', 'sapcode', 'sap item', 'item code']);
+      const descriptionVal = getVal(['description', 'material description', 'desc']);
       const partNoVal = extractPartNoFromRow(row);
+      const umVal = getVal(['um', 'unt.', 'unt', 'uom', 'unit']);
 
-      let quantityVal = getVal(['quantity', 'qty', 'total qty', 'stock qty', 'balance qty']);
-      if (!quantityVal) {
-        const qtyKey = Object.keys(row).find(rk => {
-          const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
-          return loose === 'quantity' || loose === 'qty' || loose.startsWith('quantity ') || loose.startsWith('qty ');
-        });
-        if (qtyKey !== undefined && row[qtyKey] !== undefined) {
-          quantityVal = String(row[qtyKey]).trim();
-        }
-      }
-
-      let physicalQtyEaJtVal = getVal([
+      let quantityEaJtVal = getVal([
+        'quantity ea/jt',
+        'quantity ea\\jt',
+        'quantity ea.jt',
+        'quantity ea.jt.',
+        'quantity ea jt',
+        'quantity jt/ea',
+        'quantity jt\\ea',
         'physical qty. ea./jt.',
         'physical qty. ea.\\jt.',
         'physical qty. ea.jt.',
@@ -5548,20 +5700,19 @@ async function handleShareManifestWhatsApp() {
         'ea.jt',
         'ea.jt.'
       ]);
-      if (!physicalQtyEaJtVal) {
+      if (!quantityEaJtVal) {
         const eaJtKey = Object.keys(row).find(rk => {
           const loose = normalizeLooseKey(rk.replace(/_\d+$/, ''));
           return (loose.includes('ea') && loose.includes('jt')) || loose === 'eajt';
         });
         if (eaJtKey !== undefined && row[eaJtKey] !== undefined) {
-          physicalQtyEaJtVal = String(row[eaJtKey]).trim();
+          quantityEaJtVal = String(row[eaJtKey]).trim();
         }
       }
 
-      const inlineNote = getVal(['note', 'notes', 'remarks', 'remark', 'comment', 'comments']);
-      const uniqueKey = `${sourceTabName}_${index}_${getVal(['sap. code', 'sap code']) || partNoVal || snVal || index}`;
+      const binVal = getVal(['bin', 'bin location', 'location', 'loc']);
+      const uniqueKey = `${sourceTabName}_${index}_${sapCodeVal || partNoVal || snVal || index}`;
       const commentInfo = getAllQtyComments(worksheet, headerExcelRow, targetExcelRow);
-      const combinedEaJtNote = [commentInfo.eaJtNote, inlineNote].filter(Boolean).join('\n');
 
       return {
         _uniqueKey: uniqueKey,
@@ -5570,19 +5721,17 @@ async function handleShareManifestWhatsApp() {
         _fileName: fileName,
         isPtb: true,
         sn: snVal,
-        sapCode: getVal(['sap. code', 'sap code', 'sapcode']),
-        description: getVal(['material description', 'description', 'desc']),
-        status: getVal(['status']),
-        vendor: getVal(['vendor']),
-        matlGroup: getVal(['matl group', 'material group']),
+        sapCode: sapCodeVal,
+        description: descriptionVal,
         partNo: partNoVal,
-        um: getVal(['unt.', 'unt', 'uom', 'unit']),
-        quantity: quantityVal,
-        physicalQtyEaJt: physicalQtyEaJtVal,
-        physicalQtyEaJtNote: combinedEaJtNote,
-        allQtyCols: extractQtyColumns(row),
+        um: umVal,
+        quantity: quantityEaJtVal,
+        physicalQtyEaJt: quantityEaJtVal,
+        physicalQtyEaJtNote: commentInfo.eaJtNote || '',
+        allQtyCols: quantityEaJtVal ? { 'Quantity EA/JT': quantityEaJtVal } : {},
         comment: commentInfo.commentText,
-        location: getVal(['location', 'bin', 'loc'])
+        bin: binVal,
+        location: binVal
       };
     }
 
@@ -5736,39 +5885,40 @@ async function handleShareManifestWhatsApp() {
           <div class="sub-title" style="font-size: 0.85rem; margin-top: 0.25rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}</div>
         `;
         infoFieldsHtml = `
+          <span>SAP Code: <b>${item.sapCode || '-'}</b></span>
           <span>Part no: <b>${resolvedPartNo || '-'}</b></span>
-          <span>Status: <b>${item.status || '-'}</b></span>
-          <span>Vendor: <b>${item.vendor || '-'}</b></span>
-          <span>Matl Group: <b>${item.matlGroup || '-'}</b></span>
-          <span>UNT: <b>${item.um || '-'}</b></span>
-          <span>Quantity: <b>${item.quantity || '0'}</b></span>
-          ${item.physicalQtyEaJt ? `<span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>` : ''}
-          <span style="grid-column: 1/-1;">Location: <b>${item.location || '-'}</b></span>
+          <span>UM: <b>${item.um || '-'}</b></span>
+          <span>Bin: <b>${item.bin || item.location || '-'}</b></span>
+          <span style="grid-column: 1/-1;">Quantity EA/JT: <b>${eaJtDisplayVal}</b></span>
           ${eaJtNoteHtml}
         `;
       } else if (item.isWriteOff) {
-        subInfo = `<div class="sub-title" style="font-size: 0.85rem; margin-top: 0.2rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'} &bull; Title: ${item.title || '-'}</div>`;
+        subInfo = `
+          <div class="part-no-badge">Part No: ${resolvedPartNo || '-'}</div>
+          <div class="sub-title" style="font-size: 0.85rem; margin-top: 0.25rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'} &bull; Title: ${item.title || '-'}</div>
+        `;
         infoFieldsHtml = `
           <span>Plant: <b>${item.plant || '-'}</b></span>
-          <span>Storage Loc: <b>${item.storageLocation || '-'}</b></span>
-          <span>Material: <b>${item.material || '-'}</b></span>
+          <span>Storage Location: <b>${item.storageLocation || '-'}</b></span>
           <span>SAP Code: <b>${item.sapCode || '-'}</b></span>
-          <span>UoM: <b>${item.um || '-'}</b></span>
-          <span>Bin: <b>${item.bin || '-'}</b></span>
-          <span>Phy Qty: <b>${item.physicalQty || '0'}</b></span>
-          <span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          <span>UM: <b>${item.um || '-'}</b></span>
+          <span>Part No: <b>${resolvedPartNo || '-'}</b></span>
+          <span>BIN: <b>${item.bin || '-'}</b></span>
+          <span>Physical QTY: <b>${item.physicalQty || '0'}</b></span>
+          <span>Quantity EA/JT: <b>${eaJtDisplayVal}</b></span>
           ${eaJtNoteHtml}
         `;
       } else if (item.isOutOfSap) {
         subInfo = `
-          <div class="part-no-badge">Part no: ${resolvedPartNo || '-'}</div>
+          <div class="part-no-badge">Part No: ${resolvedPartNo || '-'}</div>
           <div class="sub-title" style="font-size: 0.85rem; margin-top: 0.25rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}</div>
         `;
         infoFieldsHtml = `
-          <span>Part no: <b>${resolvedPartNo || '-'}</b></span>
+          <span>Part No: <b>${resolvedPartNo || '-'}</b></span>
+          <span>SAP Code: <b>${item.sapCode || '-'}</b></span>
           <span>Concession: <b>${item.concession || '-'}</b></span>
-          <span>Bin Location: <b>${item.bin || '-'}</b></span>
-          <span>Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          <span>BIN: <b>${item.bin || '-'}</b></span>
+          <span style="grid-column: 1/-1;">Quantity EA/JT: <b>${eaJtDisplayVal}</b></span>
           ${eaJtNoteHtml}
         `;
       } else {
@@ -5778,15 +5928,20 @@ async function handleShareManifestWhatsApp() {
         const varBadge = hasVar
           ? `<span style="display:inline-block; margin-left:0.4rem; padding:0.12rem 0.45rem; border-radius:6px; font-size:0.74rem; font-weight:800; background:rgba(244,63,94,0.16); border:1px solid rgba(244,63,94,0.45); color:#f43f5e;">⚠️ Variance (${diffSign})</span>`
           : '';
-        subInfo = `<div class="sub-title" style="font-size: 0.85rem; margin-top: 0.2rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}${varBadge}</div>`;
+        subInfo = `
+          <div class="part-no-badge">Part No: ${resolvedPartNo || '-'}</div>
+          <div class="sub-title" style="font-size: 0.85rem; margin-top: 0.25rem; font-weight: 600;">SAP Code: ${item.sapCode || '-'}${varBadge}</div>
+        `;
         infoFieldsHtml = `
           <span>Plant: <b>${item.plant || '-'}</b></span>
-          <span>Storage Loc: <b>${item.storageLocation || '-'}</b></span>
-          <span>Bin: <b>${item.bin || '-'}</b></span>
+          <span>Storage Location: <b>${item.storageLocation || '-'}</b></span>
+          <span>SAP Code: <b>${item.sapCode || '-'}</b></span>
           <span>UM: <b>${item.um || '-'}</b></span>
+          <span>Part No: <b>${resolvedPartNo || '-'}</b></span>
+          <span>BIN: <b>${item.bin || '-'}</b></span>
           <span>SAP Qty: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.sapQty || '0'}</b></span>
           <span>Physical QTY: <b style="${hasVar ? 'color:#f43f5e;' : ''}">${item.physicalQty || '0'}</b></span>
-          <span style="grid-column: 1/-1;">Physical Qty. Ea.Jt.: <b>${eaJtDisplayVal}</b></span>
+          <span style="grid-column: 1/-1;">Quantity EA/JT: <b>${eaJtDisplayVal}</b></span>
           ${eaJtNoteHtml}
         `;
       }
@@ -5973,36 +6128,33 @@ async function handleShareManifestWhatsApp() {
       if (item.isPtb) {
         fields = [
           { label: 'SN', val: item.sn },
+          { label: 'SAP Code', val: item.sapCode },
           { label: 'Part no', val: resolvedPartNo },
-          { label: 'SAP. CODE', val: item.sapCode },
-          { label: 'Status', val: item.status },
-          { label: 'Vendor', val: item.vendor },
-          { label: 'Matl Group', val: item.matlGroup },
-          { label: 'UNT.', val: item.um },
-          { label: 'Quantity', val: item.quantity },
-          { label: 'Location', val: item.location }
+          { label: 'UM', val: item.um },
+          { label: 'Quantity EA/JT', val: item.physicalQtyEaJt },
+          { label: 'Bin', val: item.bin || item.location }
         ];
       } else if (item.isWriteOff) {
         fields = [
           { label: 'SN', val: item.sn },
-          { label: 'SAP Code', val: item.sapCode },
           { label: 'Title', val: item.title },
           { label: 'Plant', val: item.plant },
           { label: 'Storage Location', val: item.storageLocation },
-          { label: 'Material', val: item.material },
+          { label: 'SAP Code', val: item.sapCode },
           { label: 'UM', val: item.um },
+          { label: 'Part No', val: resolvedPartNo },
           { label: 'BIN', val: item.bin },
           { label: 'Physical QTY', val: item.physicalQty },
-          { label: 'Physical Qty. Ea.Jt.', val: item.physicalQtyEaJt }
+          { label: 'Quantity EA/JT', val: item.physicalQtyEaJt }
         ];
       } else if (item.isOutOfSap) {
         fields = [
-          { label: 'SN / Item', val: item.sn },
-          { label: 'Part no', val: resolvedPartNo },
+          { label: 'SN', val: item.sn },
+          { label: 'Part No', val: resolvedPartNo },
           { label: 'SAP Code', val: item.sapCode },
           { label: 'Concession', val: item.concession },
-          { label: 'Bin Location', val: item.bin },
-          { label: 'Physical Qty. Ea.Jt.', val: item.physicalQtyEaJt }
+          { label: 'BIN', val: item.bin },
+          { label: 'Quantity EA/JT', val: item.physicalQtyEaJt }
         ];
       } else {
         fields = [
@@ -6011,10 +6163,11 @@ async function handleShareManifestWhatsApp() {
           { label: 'Storage Location', val: item.storageLocation },
           { label: 'Sap Code', val: item.sapCode },
           { label: 'UM', val: item.um },
+          { label: 'Part No', val: resolvedPartNo },
           { label: 'BIN', val: item.bin },
           { label: 'SAP Qty', val: item.sapQty },
           { label: 'Physical QTY', val: item.physicalQty },
-          { label: 'Physical Qty. Ea.Jt.', val: item.physicalQtyEaJt }
+          { label: 'Quantity EA/JT', val: item.physicalQtyEaJt }
         ];
       }
 
@@ -7175,52 +7328,41 @@ async function handleShareManifestWhatsApp() {
       if (e.target === qrModal) qrModal.classList.remove('active');
     });
 
-    function buildExportWorkbook(selectedItemsList) {
-      const dynamicQtyHeaders = new Set();
-      selectedItemsList.forEach(item => {
-        if (item.allQtyCols) {
-          Object.keys(item.allQtyCols).forEach(colName => {
-            const lower = colName.trim().toLowerCase();
-            if (lower !== 'physical qty' && lower !== 'phyical qty' && !lower.includes('ea') && !lower.includes('jt')) {
-              dynamicQtyHeaders.add(colName);
-            }
-          });
-        }
-      });
-
-      if (dynamicQtyHeaders.size === 0) {
-        dynamicQtyHeaders.add("Quantity");
+    function getItemTabQuantityValue(item) {
+      if (item.isSapStock || item.isWriteOff) {
+        return item.physicalQty !== undefined && item.physicalQty !== null ? String(item.physicalQty).trim() : "";
       }
+      if (item.isPtb) {
+        return item.physicalQtyEaJt !== undefined && item.physicalQtyEaJt !== null && String(item.physicalQtyEaJt).trim() !== ""
+          ? String(item.physicalQtyEaJt).trim()
+          : (item.quantity !== undefined && item.quantity !== null ? String(item.quantity).trim() : "");
+      }
+      if (item.isOutOfSap) {
+        return "";
+      }
+      return item.physicalQty || item.quantity || "";
+    }
 
+    function buildExportWorkbook(selectedItemsList) {
       const exportRows = selectedItemsList.map(i => {
-        const sapOrMaterial = i.isWriteOff ? (i.sapCode || i.material || "") : (i.sapCode || "");
-        const markedQty = markedQuantities[i._uniqueKey] || 1;
-        const resolvedPartNo = getItemPartNo(i);
+        const sapCodeVal = i.sapCode || "";
+        const qtyOrPhysicalQty = getItemTabQuantityValue(i);
+        const qtyEaJtVal = i.physicalQtyEaJt || "";
+        const binVal = i.bin || i.location || "";
+        const plantVal = i.isPtb || i.isOutOfSap ? "" : (i.plant || "");
+        const storageLocVal = i.isPtb || i.isOutOfSap ? "" : (i.storageLocation || "");
 
-        const rowObj = {
+        return {
           "SN": i.sn || "",
-          "Part no": resolvedPartNo,
-          "SAP Code / Material": sapOrMaterial,
-          "Cart Qty": markedQty,
-          "Description": i.description || ""
+          "Tab name": i._tabName || "",
+          "SAP code": sapCodeVal,
+          "Description": i.description || "",
+          "Quantity / Physical QTY": qtyOrPhysicalQty,
+          "Quantity EA/JT": qtyEaJtVal,
+          "Bin": binVal,
+          "Plant": plantVal,
+          "Storage Location": storageLocVal
         };
-
-        dynamicQtyHeaders.forEach(qtyHeader => {
-          if (i.allQtyCols && i.allQtyCols[qtyHeader] !== undefined) {
-            rowObj[qtyHeader] = i.allQtyCols[qtyHeader];
-          } else {
-            rowObj[qtyHeader] = i.quantity || i.sapQty || "";
-          }
-        });
-
-        rowObj["Physical QTY"] = i.physicalQty || "";
-        rowObj["Physical Qty. Ea.Jt."] = i.physicalQtyEaJt || "";
-        rowObj["Plant"] = i.plant || "";
-        rowObj["Storage Location"] = i.storageLocation || i.location || "";
-        rowObj["Tab Name"] = i._tabName || "";
-        rowObj["Sheet / File Name"] = i._fileName || i._sourceTab || "";
-
-        return rowObj;
       });
 
       const wb = XLSX.utils.book_new();
@@ -7275,17 +7417,18 @@ async function handleShareManifestWhatsApp() {
       let textLines = ["*Inventory Cart Items* 🚚\n"];
       selectedItemsList.forEach((item, idx) => {
         const sn = item.sn || 'N/A';
-        const resolvedPartNo = getItemPartNo(item);
-        const partTag = resolvedPartNo ? ` | Part no: *${resolvedPartNo}*` : '';
-        const markedQty = markedQuantities[item._uniqueKey] || 1;
-        const qty = item.quantity || item.sapQty || item.physicalQty || 'N/A';
-        const physQtyEaJt = item.physicalQtyEaJt || 'N/A';
-        const sapCode = item.isWriteOff ? (item.sapCode || item.material || 'N/A') : (item.sapCode || 'N/A');
+        const tabName = item._tabName || 'N/A';
+        const sapCode = item.sapCode || 'N/A';
         const desc = item.description || 'N/A';
-        const bin = item.bin || item.location || 'N/A';
+        const qtyLabel = (item.isSapStock || item.isWriteOff) ? 'Physical QTY' : 'Quantity';
+        const qtyVal = getItemTabQuantityValue(item) || '-';
+        const qtyEaJt = item.physicalQtyEaJt || '-';
+        const bin = item.bin || item.location || '-';
+        const plant = (item.isPtb || item.isOutOfSap) ? '-' : (item.plant || '-');
+        const storageLoc = (item.isPtb || item.isOutOfSap) ? '-' : (item.storageLocation || '-');
 
         textLines.push(
-          `${idx + 1}. SN: *${sn}*${partTag} | Cart Qty: *${markedQty}* | Quantity: ${qty} | Physical Qty. Ea.Jt.: ${physQtyEaJt} | SAP Code: *${sapCode}* | Description: ${desc} | BIN: *${bin}*`
+          `${idx + 1}. SN: *${sn}* | Tab name: *${tabName}* | SAP code: *${sapCode}* | Description: ${desc} | ${qtyLabel}: *${qtyVal}* | Quantity EA/JT: *${qtyEaJt}* | Bin: *${bin}* | Plant: ${plant} | Storage Location: ${storageLoc}`
         );
       });
       return textLines.join("\n");
@@ -7356,31 +7499,234 @@ async function handleShareManifestWhatsApp() {
       XLSX.writeFile(wb, fileName);
     });
 
+    const SEARCH_SYNONYM_GROUPS = [
+      ['csg', 'csg.', 'casing', 'casings'],
+      ['xo', 'x.o', 'x-o', 'x/o', 'x o', 'x.over', 'x-over', 'x/over', 'x over', 'xover', 'cross over', 'cross-over', 'cross.over', 'cross/over', 'crossover', 'crossovers', 'cross overs', 'cross-overs'],
+      ['pj', 'p.j', 'p-j', 'p/j', 'p j', 'pup', 'pups', 'pup joint', 'pup joints', 'pup-joint', 'pup-joints', 'pup.joint', 'pup.joints', 'pupjoint', 'pupjoints', 'pup jt', 'pup jts', 'pup-jt', 'pup-jts', 'pup.jt', 'pup.jts', 'pupjt', 'pupjts'],
+      ['hgr', 'hgr.', 'hgrs', 'hanger', 'hangers', 'hngr'],
+      ['lft', 'lft.', 'lifting', 'lift', 'lifts'],
+      ['fs', 'f.s', 'f-s', 'f/s', 'f s', 'shoe', 'shoes', 'float shoe', 'float shoes', 'guide shoe', 'guide shoes', 'casing shoe', 'csg shoe'],
+      ['fc', 'f.c', 'f-c', 'f/c', 'f c', 'collar', 'collars', 'float collar', 'float collars', 'landing collar', 'stage collar'],
+      ['conn', 'conn.', 'conns', 'connection', 'connections', 'connect'],
+      ['rt', 'r.t', 'r-t', 'r/t', 'running tool', 'running tools'],
+      ['tbg', 'tbg.', 'tubing', 'tubings']
+    ];
+
     function expandSearchTerm(term) {
-      const synonyms = {
-        'csg': ['casing'],
-        'casing': ['csg'],
-        'xo': ['x-over', 'x-o'],
-        'x-over': ['xo', 'x-o'],
-        'x-o': ['xo', 'x-over'],
-        'pj': ['pup joint'],
-        'pup joint': ['pj'],
-        'hgr': ['hanger'],
-        'hanger': ['hgr'],
-        'rt': ['running tools', 'running tool'],
-        'running tools': ['rt'],
-        'running tool': ['rt']
-      };
-      const t = term.toLowerCase().trim();
-      let results = [t];
-      if (synonyms[t]) {
-        results = results.concat(synonyms[t]);
+      const raw = String(term || '').toLowerCase().trim();
+      if (!raw) return [''];
+
+      const compactRaw = raw.replace(/[\s\-_./\\]+/g, '');
+      const results = new Set([raw]);
+
+      SEARCH_SYNONYM_GROUPS.forEach(group => {
+        const isMatch = group.some(item => {
+          const normItem = item.toLowerCase().trim();
+          const compactItem = normItem.replace(/[\s\-_./\\]+/g, '');
+          return normItem === raw || (compactRaw.length >= 2 && compactItem === compactRaw);
+        });
+
+        if (isMatch) {
+          group.forEach(item => results.add(item.toLowerCase().trim()));
+        }
+      });
+
+      return Array.from(results);
+    }
+
+    function normalizeSmartText(val) {
+      if (!val) return '';
+      let s = String(val).toLowerCase();
+      // Normalize pipe inch notation like 9"5/8 or 10"3/4 -> 9 5/8 or 10 3/4
+      s = s.replace(/(\d+)\s*["”″]\s*(\d+\s*\/\s*\d+)/g, '$1 $2');
+      // Strip inch quotes, pound/weight signs, backticks, apostrophes
+      s = s.replace(/["”″`'#]/g, ' ');
+      // Normalize whitespace
+      s = s.replace(/\s+/g, ' ').trim();
+      return s;
+    }
+
+    function tokenizeSmartQuery(rawTerm) {
+      const q = String(rawTerm || '').toLowerCase().trim();
+      if (!q) return [];
+
+      // Collect multi-word synonym phrases sorted longest-first so phrases like "pup joint" or "cross over" stay intact as one token
+      const multiWordPhrases = [];
+      SEARCH_SYNONYM_GROUPS.forEach(group => {
+        group.forEach(phrase => {
+          if (phrase.includes(' ')) {
+            multiWordPhrases.push(phrase.toLowerCase().trim());
+          }
+        });
+      });
+      multiWordPhrases.sort((a, b) => b.length - a.length);
+
+      const groups = q.split(',').map(g => g.trim()).filter(Boolean);
+      const tokens = [];
+
+      groups.forEach(group => {
+        // Remove standalone connector words like "and" or "&" between search criteria
+        let cleaned = group.replace(/(?:^|\s+)(?:and|&)(?=\s+|$)/gi, ' ');
+
+        const placeholders = {};
+
+        // Preserve multi-word synonym phrases first
+        multiWordPhrases.forEach(phrase => {
+          const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const rx = new RegExp('(?:^|\\s+)' + escaped + '(?=\\s+|$)', 'gi');
+          cleaned = cleaned.replace(rx, (match) => {
+            const leadSpace = /^\s+/.test(match) ? ' ' : '';
+            const key = `__SYN${Object.keys(placeholders).length}__`;
+            placeholders[key] = phrase;
+            return leadSpace + key;
+          });
+        });
+
+        // Preserve fractional inch sizes like "10 3/4", "9 5/8", "13 3/8", "7 5/8", "4 1/2", "2 7/8", "2 3/8"
+        cleaned = cleaned.replace(/\b\d+\s+\d+\s*\/\s*\d+\b/g, (match) => {
+          const key = `__FW${Object.keys(placeholders).length}__`;
+          placeholders[key] = normalizeSmartText(match);
+          return key;
+        });
+
+        // Preserve standalone fractions like "3/8", "5/8", "3/4"
+        cleaned = cleaned.replace(/\b\d+\s*\/\s*\d+\b/g, (match) => {
+          const key = `__F${Object.keys(placeholders).length}__`;
+          placeholders[key] = match.replace(/\s+/g, '');
+          return key;
+        });
+
+        cleaned.split(/\s+/).forEach(part => {
+          const p = part.trim();
+          if (!p) return;
+          if (placeholders[p]) {
+            tokens.push(placeholders[p]);
+          } else if (p !== 'and' && p !== '&') {
+            tokens.push(p);
+          }
+        });
+      });
+
+      return tokens;
+    }
+
+    function matchSingleTokenInText(normVal, compactVal, rawTok) {
+      const expanded = expandSearchTerm(rawTok);
+      return expanded.some(ex => {
+        const normEx = normalizeSmartText(ex);
+        if (!normEx) return false;
+        const compactEx = normEx.replace(/[\s\-_./\\]+/g, '');
+        if (normVal.includes(normEx)) return true;
+        if (compactEx.length >= 2 && compactVal.includes(compactEx)) return true;
+        return false;
+      });
+    }
+
+    function scoreAndMatchSmartAuto(item, tokens, fields) {
+      const {
+        partNo, sapCode, material, sn, itemNo, title, desc,
+        bin, plant, sloc, concession, vendor, location, status, matlGroup, noteText
+      } = fields;
+
+      const normDesc = normalizeSmartText(desc);
+      const compactDesc = normDesc.replace(/[\s\-_./\\]+/g, '');
+
+      const normTitle = normalizeSmartText(title);
+      const compactTitle = normTitle.replace(/[\s\-_./\\]+/g, '');
+
+      const normBinLoc = normalizeSmartText(`${bin} ${location}`);
+      const compactBinLoc = normBinLoc.replace(/[\s\-_./\\]+/g, '');
+
+      const allText = [
+        partNo, sapCode, itemNo, material, sn, title, desc,
+        bin, plant, sloc, concession, vendor, location, status, matlGroup, noteText
+      ].filter(Boolean).join(' ');
+      const normAll = normalizeSmartText(allText);
+      const compactAll = normAll.replace(/[\s\-_./\\]+/g, '');
+
+      let score = 0;
+      let allTokensInDesc = true;
+
+      for (const tok of tokens) {
+        const inDesc = matchSingleTokenInText(normDesc, compactDesc, tok);
+        const inTitle = !inDesc && matchSingleTokenInText(normTitle, compactTitle, tok);
+        const inBinLoc = !inDesc && !inTitle && matchSingleTokenInText(normBinLoc, compactBinLoc, tok);
+        const inAny = inDesc || inTitle || inBinLoc || matchSingleTokenInText(normAll, compactAll, tok);
+
+        if (!inAny) {
+          return { matched: false, score: 0 };
+        }
+
+        if (!inDesc) {
+          allTokensInDesc = false;
+        }
+
+        if (inDesc) score += 12;
+        else if (inTitle || inBinLoc) score += 7;
+        else score += 4;
       }
-      return results;
+
+      if (tokens.length > 1 && allTokensInDesc) {
+        score += 15;
+      }
+
+      return { matched: true, score };
+    }
+
+    function isNilOrZeroQtyValue(val) {
+      if (val === undefined || val === null) return true;
+      const str = String(val).trim();
+      if (str === '') return true;
+      const lower = str.toLowerCase();
+      if (
+        lower === 'nil' ||
+        lower === 'n/a' ||
+        lower === 'na' ||
+        lower === 'null' ||
+        lower === 'none' ||
+        lower === '-' ||
+        lower === '--'
+      ) {
+        return true;
+      }
+      const cleaned = str.replace(/,/g, '').trim();
+      if (/^[+-]?\d+(?:\.\d+)?$/.test(cleaned)) {
+        const num = parseFloat(cleaned);
+        return !isNaN(num) && num === 0;
+      }
+      return false;
+    }
+
+    function hasAnyNonNilQuantityColumn(item) {
+      if (!item) return false;
+
+      // Collect all known quantity column values on the item
+      const candidateValues = [];
+      if (item.allQtyCols && typeof item.allQtyCols === 'object') {
+        Object.values(item.allQtyCols).forEach(v => candidateValues.push(v));
+      }
+      candidateValues.push(item.physicalQtyEaJt);
+      candidateValues.push(item.physicalQty);
+      candidateValues.push(item.quantity);
+      if (!item.isOutOfSap) {
+        candidateValues.push(item.sapQty);
+      }
+
+      // Filter out undefined/null/empty strings first to inspect actual cells present
+      const presentValues = candidateValues.filter(v => v !== undefined && v !== null && String(v).trim() !== '');
+      if (presentValues.length === 0) {
+        return false;
+      }
+
+      // If ANY quantity column has a value that is NOT nil or 0, keep the item visible
+      return presentValues.some(val => !isNilOrZeroQtyValue(val));
     }
 
     function filterData() {
       let activeItems = getActiveItems();
+      if (hideNilQtyCheckbox && hideNilQtyCheckbox.checked) {
+        activeItems = activeItems.filter(item => hasAnyNonNilQuantityColumn(item));
+      }
       let rawTerm = searchInput.value.toLowerCase().trim();
       const mode = searchMode.value;
 
@@ -7403,6 +7749,12 @@ async function handleShareManifestWhatsApp() {
       } else if (/^var(?:iance|iants)?(?:\s+|$)/.test(rawTerm)) {
         activeItems = activeItems.filter(item => isSapVarianceItem(item));
         rawTerm = rawTerm.replace(/^var(?:iance|iants)?(?:\s+|$)/, '').trim();
+      } else if (/^(?:notes?|comments?|remark(?:s)?)(?:\s+|$)/.test(rawTerm)) {
+        activeItems = activeItems.filter(item => {
+          const n = [item.comment, item.physicalQtyEaJtNote].filter(Boolean).join(' ').trim();
+          return n !== '';
+        });
+        rawTerm = rawTerm.replace(/^(?:notes?|comments?|remark(?:s)?)(?:\s+|$)/, '').trim();
       } else if (/^bin(?:\s+|$)/.test(rawTerm)) {
         rawTerm = rawTerm.replace(/^bin(?:\s+|$)/, '').trim();
         binFilterOnly = true;
@@ -7423,6 +7775,14 @@ async function handleShareManifestWhatsApp() {
       }
 
       if (!rawTerm) {
+        if (mode === 'notes') {
+          const itemsWithNotes = activeItems.filter(item => {
+            const n = [item.comment, item.physicalQtyEaJtNote].filter(Boolean).join(' ').trim();
+            return n !== '';
+          });
+          renderGrid(itemsWithNotes, gridTab1);
+          return;
+        }
         renderGrid(activeItems, gridTab1);
         return;
       }
@@ -7434,7 +7794,10 @@ async function handleShareManifestWhatsApp() {
         return;
       }
 
-      let filtered = activeItems.filter(item => {
+      const smartTokens = tokenizeSmartQuery(rawTerm);
+      const scoredResults = [];
+
+      activeItems.forEach((item, originalIdx) => {
         const partNo = getItemPartNo(item).toLowerCase();
         const sapCode = String(item.sapCode || '').toLowerCase();
         const material = String(item.material || '').toLowerCase();
@@ -7450,16 +7813,42 @@ async function handleShareManifestWhatsApp() {
         const location = String(item.location || '').toLowerCase();
         const status = String(item.status || '').toLowerCase();
         const matlGroup = String(item.matlGroup || '').toLowerCase();
+        const noteText = [item.comment, item.physicalQtyEaJtNote]
+          .filter((v, i, arr) => v && String(v).trim() !== '' && arr.indexOf(v) === i)
+          .join(' ')
+          .toLowerCase();
 
-        return searchTerms.every(term => {
+        const fieldsBundle = {
+          partNo, sapCode, material, sn, itemNo, title, desc,
+          bin, plant, sloc, concession, vendor, location, status, matlGroup, noteText
+        };
+
+        // Smarter multi-token AND matching in Auto mode for item descriptions and specs
+        if (!binFilterOnly && !hasComma && mode === 'auto' && smartTokens.length > 0) {
+          const autoRes = scoreAndMatchSmartAuto(item, smartTokens, fieldsBundle);
+          if (autoRes.matched) {
+            scoredResults.push({ item, score: autoRes.score, originalIdx });
+          }
+          return;
+        }
+
+        const matchedAll = searchTerms.every(rawSingleTerm => {
+          const term = mode === 'notes'
+            ? rawSingleTerm.replace(/^(?:notes?|comments?|remark(?:s)?)\s*:?\s*/i, '').trim()
+            : rawSingleTerm;
+          if (mode === 'notes' && !term) return noteText.trim() !== '';
           const expandedTerms = expandSearchTerm(term);
 
           const matchesField = (val) => {
             if (!val) return false;
+            const normVal = normalizeSmartText(val);
+            const compactVal = normVal.replace(/[\s\-_./\\]+/g, '');
             return expandedTerms.some(exTerm => {
-              const compactTerm = exTerm.replace(/[\s\-_./\\]+/g, '');
-              if (val.includes(exTerm)) return true;
-              if (compactTerm.length >= 2 && val.replace(/[\s\-_./\\]+/g, '').includes(compactTerm)) return true;
+              const normEx = normalizeSmartText(exTerm);
+              const compactTerm = normEx.replace(/[\s\-_./\\]+/g, '');
+              if (String(val).toLowerCase().includes(exTerm)) return true;
+              if (normEx && normVal.includes(normEx)) return true;
+              if (compactTerm.length >= 2 && compactVal.includes(compactTerm)) return true;
               return false;
             });
           };
@@ -7485,6 +7874,21 @@ async function handleShareManifestWhatsApp() {
           }
 
           if (hasComma) {
+            const subTokens = tokenizeSmartQuery(term);
+            if (subTokens.length > 1) {
+              return subTokens.every(st => {
+                const subEx = expandSearchTerm(st);
+                return subEx.some(ex => {
+                  const nEx = normalizeSmartText(ex);
+                  const cEx = nEx.replace(/[\s\-_./\\]+/g, '');
+                  return [desc, title, bin, location].some(f => {
+                    const nf = normalizeSmartText(f);
+                    const cf = nf.replace(/[\s\-_./\\]+/g, '');
+                    return nf.includes(nEx) || (cEx.length >= 2 && cf.includes(cEx));
+                  });
+                });
+              });
+            }
             return matchesField(desc) || matchesField(title) || matchesField(bin) || matchesField(location);
           }
 
@@ -7493,7 +7897,24 @@ async function handleShareManifestWhatsApp() {
           } else if (mode === 'sap') {
             return matchesField(sapCode) || matchesField(material);
           } else if (mode === 'desc') {
+            const subTokens = tokenizeSmartQuery(term);
+            if (subTokens.length > 1) {
+              return subTokens.every(st => {
+                const subEx = expandSearchTerm(st);
+                return subEx.some(ex => {
+                  const nEx = normalizeSmartText(ex);
+                  const cEx = nEx.replace(/[\s\-_./\\]+/g, '');
+                  return [desc, title, bin, location].some(f => {
+                    const nf = normalizeSmartText(f);
+                    const cf = nf.replace(/[\s\-_./\\]+/g, '');
+                    return nf.includes(nEx) || (cEx.length >= 2 && cf.includes(cEx));
+                  });
+                });
+              });
+            }
             return matchesField(desc) || matchesField(bin) || matchesField(title) || matchesField(location);
+          } else if (mode === 'notes') {
+            return noteText.trim() !== '' && matchesField(noteText);
           } else {
             return (
               matchesField(partNo) ||
@@ -7510,12 +7931,23 @@ async function handleShareManifestWhatsApp() {
               matchesField(vendor) ||
               matchesField(location) ||
               matchesField(status) ||
-              matchesField(matlGroup)
+              matchesField(matlGroup) ||
+              matchesField(noteText)
             );
           }
         });
+
+        if (matchedAll) {
+          scoredResults.push({ item, score: 1, originalIdx });
+        }
       });
 
+      scoredResults.sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        return a.originalIdx - b.originalIdx;
+      });
+
+      const filtered = scoredResults.map(r => r.item);
       renderGrid(filtered, gridTab1);
     }
 
@@ -7531,6 +7963,16 @@ async function handleShareManifestWhatsApp() {
       displayedItemCount = 50;
       filterData();
     });
+
+    if (hideNilQtyCheckbox) {
+      hideNilQtyCheckbox.addEventListener('change', () => {
+        if (hideNilToggleLabel) {
+          hideNilToggleLabel.classList.toggle('is-active', hideNilQtyCheckbox.checked);
+        }
+        displayedItemCount = 50;
+        filterData();
+      });
+    }
 
     toggleQrBtn.addEventListener('click', () => {
       if (scannerContainer.classList.contains('active')) {
@@ -7617,7 +8059,7 @@ async function handleShareManifestWhatsApp() {
 
     function getItemStockQty(item) {
       if (item.isPtb) {
-        return parseNumericQty(item.quantity);
+        return parseNumericQty(item.physicalQtyEaJt || item.quantity);
       }
       if (item.isOutOfSap) {
         return parseNumericQty(item.physicalQtyEaJt || item.physicalQty || item.sapQty);
